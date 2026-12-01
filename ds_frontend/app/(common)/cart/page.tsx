@@ -45,8 +45,8 @@ const isLive = (i: CartItem) => i.menu_item.is_available !== false;
 const panel =
   "rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-md sm:p-6 dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none dark:hover:border-emerald-500/30 dark:hover:shadow-[0_18px_40px_-20px_rgba(52,211,153,0.25)]";
 const tile =
-  "rounded-2xl bg-white/10 px-4 py-3 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white/20 dark:bg-white/5 dark:ring-1 dark:ring-white/10 dark:hover:bg-white/10";
-const checkbox = "size-5 shrink-0 cursor-pointer accent-[#237a57] disabled:cursor-not-allowed disabled:opacity-40";
+  "flex-1 sm:flex-none rounded-2xl bg-white/10 px-4 py-3 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white/20 dark:bg-white/5 dark:ring-1 dark:ring-white/10 dark:hover:bg-white/10";
+const checkbox = "size-6 shrink-0 cursor-pointer accent-[#237a57] transition-transform hover:scale-110 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#237a57] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 sm:size-5 dark:accent-emerald-400 dark:focus-visible:outline-emerald-400";
 
 /* ---------- UI blocks ---------- */
 
@@ -57,9 +57,9 @@ const Pic = ({ letter, box, letterCls }: { letter: string; box: string; letterCl
 );
 
 const Hero = ({ stats }: { stats?: string[][] }) => (
-  <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#237a57] via-[#1d6849] to-[#164d38] p-6 text-white shadow-lg sm:p-8 dark:from-emerald-900 dark:via-emerald-950 dark:to-neutral-900 dark:shadow-none dark:ring-1 dark:ring-emerald-400/10">
+  <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#237a57] via-[#1d6849] to-[#164d38] p-5 text-white shadow-lg sm:p-8 dark:from-emerald-900 dark:via-emerald-950 dark:to-neutral-900 dark:shadow-none dark:ring-1 dark:ring-emerald-400/10">
     <span aria-hidden className="pointer-events-none absolute -right-12 -top-16 size-56 rounded-full bg-white/10 blur-2xl dark:bg-emerald-400/10" />
-    <span aria-hidden className="pointer-events-none absolute -bottom-20 left-1/3 size-60 rounded-full bg-[#f2a900]/20 blur-3xl dark:bg-amber-400/10" />
+    <span aria-hidden className="pointer-events-none absolute -bottom-20 left-1/3 size-60 rounded-full bg-[#f2a900]/20 blur-3xl motion-safe:animate-pulse dark:bg-amber-400/10" />
     <span aria-hidden className="pointer-events-none absolute right-8 top-8 hidden size-24 rounded-full border border-white/15 sm:block dark:border-emerald-400/15" />
     <div className="relative flex flex-wrap items-end justify-between gap-4">
       <div className="flex items-center gap-4">
@@ -72,7 +72,7 @@ const Hero = ({ stats }: { stats?: string[][] }) => (
         </div>
       </div>
       {stats && (
-        <div className="flex gap-3">
+        <div className="flex w-full gap-3 sm:w-auto">
           {stats.map(([value, label]) => (
             <div key={label} className={tile}>
               <p className="font-mono text-[20px] font-bold leading-none">{value}</p>
@@ -162,35 +162,40 @@ export function OrderPlacedUI() {
 }
 
 /** One cart row with a checkbox */
-function ItemRow({ item, selected, onToggle }: { item: CartItem; selected: boolean; onToggle: () => void }) {
+function ItemRow({ item, selected, onToggle, index }: { item: CartItem; selected: boolean; onToggle: () => void; index: number }) {
   const m = item.menu_item;
   const live = isLive(item);
   return (
     <article
-      className={`cart-in flex items-center gap-3 rounded-3xl border bg-white p-4 shadow-sm transition-all hover:shadow-md sm:gap-4 dark:bg-neutral-900 dark:shadow-none ${
-        selected ? "border-[#237a57] ring-1 ring-[#237a57]/40 dark:border-emerald-400 dark:ring-emerald-400/30" : "border-neutral-200 dark:border-neutral-800"
-      } ${live ? "" : "opacity-60"}`}
+      style={{ animationDelay: `${index * 60}ms` }}
+      className={`cart-in group flex items-center gap-3 rounded-3xl border p-3 shadow-sm transition-all duration-300 hover:shadow-md sm:gap-4 sm:p-4 dark:shadow-none ${
+        live ? "motion-safe:hover:-translate-y-0.5 hover:border-[#237a57]/60 dark:hover:border-emerald-400/60 dark:hover:shadow-[0_14px_30px_-16px_rgba(52,211,153,0.35)]" : "opacity-60"
+      } ${
+        selected
+          ? "border-[#237a57] bg-[#f3faf6] ring-1 ring-[#237a57]/40 dark:border-emerald-400 dark:bg-emerald-400/10 dark:ring-emerald-400/30"
+          : "border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
+      }`}
     >
       <input type="checkbox" checked={selected} disabled={!live} onChange={onToggle} aria-label={`Select ${m.Item_name}`} className={checkbox} />
       <Pic
         letter={m.Item_name.charAt(0)}
-        box="size-20 shrink-0 rounded-2xl bg-gradient-to-br from-[#fdf0c9] to-[#f6c9a3] sm:size-28 dark:from-neutral-800 dark:to-neutral-900"
-        letterCls="text-[36px] font-black text-white/60 dark:text-white/20"
+        box="size-16 shrink-0 rounded-2xl bg-gradient-to-br from-[#fdf0c9] to-[#f6c9a3] sm:size-28 dark:from-neutral-800 dark:to-neutral-900"
+        letterCls="text-[28px] font-black text-white/60 transition-transform duration-500 group-hover:scale-125 sm:text-[36px] dark:text-white/20 dark:group-hover:text-emerald-400/40"
       />
       <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch">
         <div>
-          <p className="truncate text-[15px] font-bold">{m.Item_name}</p>
+          <p className="truncate text-[14px] font-bold transition-colors group-hover:text-[#237a57] sm:text-[15px] dark:group-hover:text-emerald-400">{m.Item_name}</p>
           <p className="mt-1 line-clamp-2 text-[12px] text-neutral-500 dark:text-neutral-400">{m.description}</p>
           {!live && <p className="mt-1 text-[11px] font-semibold text-[#d4472f] dark:text-red-300">Currently unavailable</p>}
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex items-center rounded-full border border-neutral-200 dark:border-neutral-700">
-            <button type="button" aria-label="Decrease quantity" className="grid size-8 place-items-center rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800"><Minus size={14} aria-hidden /></button>
+            <button type="button" aria-label="Decrease quantity" className="grid size-9 place-items-center rounded-full transition-all hover:bg-[#e3f1ea] hover:text-[#237a57] active:scale-90 sm:size-8 dark:hover:bg-emerald-400/10 dark:hover:text-emerald-400"><Minus size={14} aria-hidden /></button>
             <span className="w-8 text-center font-mono text-[13px] font-semibold">{item.quantity}</span>
-            <button type="button" aria-label="Increase quantity" className="grid size-8 place-items-center rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800"><Plus size={14} aria-hidden /></button>
+            <button type="button" aria-label="Increase quantity" className="grid size-9 place-items-center rounded-full transition-all hover:bg-[#e3f1ea] hover:text-[#237a57] active:scale-90 sm:size-8 dark:hover:bg-emerald-400/10 dark:hover:text-emerald-400"><Plus size={14} aria-hidden /></button>
           </div>
           <p className="font-mono text-[14px] font-bold text-[#237a57] dark:text-emerald-400">{money(m.price * item.quantity)}</p>
-          <button type="button" aria-label="Remove item" className="grid size-8 place-items-center rounded-full text-neutral-400 transition-colors hover:bg-[#fdeee6] hover:text-[#d4472f] dark:hover:bg-red-400/10"><Trash2 size={15} aria-hidden /></button>
+          <button type="button" aria-label="Remove item" className="grid size-9 place-items-center rounded-full text-neutral-400 transition-all hover:bg-[#fdeee6] hover:text-[#d4472f] active:scale-90 sm:size-8 dark:hover:bg-red-400/10 dark:hover:text-red-300"><Trash2 size={15} aria-hidden /></button>
         </div>
       </div>
     </article>
@@ -230,7 +235,7 @@ export default function CartPageUI() {
   /* ===== end selection logic ===== */
 
   return (
-    <div className="min-h-screen bg-[#faf8f4] text-[#1b2b24] transition-colors dark:bg-neutral-950 dark:text-white">
+    <div className="min-h-screen bg-[#faf8f4] text-[#1b2b24] transition-colors [-webkit-tap-highlight-color:transparent] dark:bg-neutral-950 dark:text-white">
       <CartStyles />
 
       <div className="mx-auto max-w-full px-4 pb-32 pt-6 sm:px-8 lg:px-12 lg:pb-16">
@@ -248,7 +253,7 @@ export default function CartPageUI() {
               const all = liveIds.length > 0 && picked === liveIds.length;
               return (
                 <section key={r.id} aria-label={`Items from ${r.Res_name}`} className="space-y-3">
-                  <div className={`group/res flex flex-wrap items-center gap-3 rounded-2xl border bg-white p-3 shadow-sm transition-all duration-300 hover:shadow-md dark:bg-neutral-900 dark:shadow-none ${kitchen?.id === r.id ? "border-[#237a57]/50 dark:border-emerald-400/50" : "border-transparent"}`}>
+                  <div className={`group/res flex flex-wrap items-center gap-3 rounded-2xl border bg-white p-3 shadow-sm transition-all duration-300 hover:border-[#237a57]/30 hover:shadow-md dark:bg-neutral-900 dark:shadow-none dark:hover:border-emerald-400/40 dark:hover:shadow-[0_12px_30px_-18px_rgba(52,211,153,0.3)] ${kitchen?.id === r.id ? "border-[#237a57]/50 dark:border-emerald-400/50" : "border-transparent"}`}>
                     <input
                       type="checkbox"
                       checked={all}
@@ -260,7 +265,7 @@ export default function CartPageUI() {
                     />
                     <Pic letter={initials(r.Res_name)} box="size-11 shrink-0 rounded-xl bg-[#8a5a1f]" letterCls="text-[14px] font-bold text-white" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-bold">{r.Res_name}</p>
+                      <p className="truncate text-[14px] font-bold transition-colors group-hover/res:text-[#237a57] dark:group-hover/res:text-emerald-400">{r.Res_name}</p>
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-500 dark:text-neutral-400">
                         <span className="flex items-center gap-1"><MapPin size={12} aria-hidden /> {r.address}</span>
                         <span className="flex items-center gap-1"><Star size={12} aria-hidden className="fill-[#f2a900] text-[#f2a900]" /> {Number(r.rating).toFixed(1)}</span>
@@ -269,8 +274,8 @@ export default function CartPageUI() {
                     <p className="text-[11px] font-semibold text-[#237a57] dark:text-emerald-400">{picked ? `${picked} selected` : `${items.length} in cart`}</p>
                   </div>
 
-                  {items.map((i) => (
-                    <ItemRow key={i.id} item={i} selected={selected.includes(i.id)} onToggle={() => toggleItem(i)} />
+                  {items.map((i, idx) => (
+                    <ItemRow key={i.id} index={idx} item={i} selected={selected.includes(i.id)} onToggle={() => toggleItem(i)} />
                   ))}
                 </section>
               );
@@ -318,7 +323,7 @@ export default function CartPageUI() {
                 <Clock size={12} aria-hidden /> Estimated delivery {ETA}
               </p>
 
-              <Button type="button" disabled={count === 0} className="relative mt-4 hidden w-full justify-center overflow-hidden lg:inline-flex">
+              <Button type="button" disabled={count === 0} className="relative mt-4 hidden w-full justify-center overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-lg active:scale-95 lg:inline-flex dark:hover:shadow-[0_12px_30px_-10px_rgba(52,211,153,0.45)]">
                 <span aria-hidden className="cart-shine pointer-events-none absolute inset-y-0 w-1/4 skew-x-12 bg-white/25" />
                 {count ? `Place order · ${money(total)}` : "Select items to order"}
               </Button>
@@ -334,13 +339,13 @@ export default function CartPageUI() {
       </div>
 
       {/* mobile checkout bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/90 px-4 py-3 backdrop-blur-md lg:hidden dark:border-neutral-800 dark:bg-neutral-950/90">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden dark:border-neutral-800 dark:bg-neutral-950/90">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
           <div>
             <p className="text-[11px] text-neutral-500 dark:text-neutral-400">Total · {count} {itemWord}</p>
             <p key={total.toFixed(2)} className="cart-pop font-mono text-[18px] font-bold">{money(total)}</p>
           </div>
-          <button type="button" disabled={count === 0} className="flex-1 rounded-full bg-[#d4472f] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(212,71,47,0.6)] transition-all hover:bg-[#bf3d27] active:scale-95 disabled:opacity-60 sm:max-w-[240px] dark:shadow-[0_10px_30px_-8px_rgba(248,113,113,0.5)] dark:hover:bg-[#e0553d]">
+          <button type="button" disabled={count === 0} className="flex-1 rounded-full bg-[#d4472f] px-5 py-3 text-[14px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(212,71,47,0.6)] touch-manipulation transition-all hover:-translate-y-0.5 hover:bg-[#bf3d27] active:scale-95 disabled:pointer-events-none disabled:opacity-60 sm:max-w-[240px] dark:shadow-[0_10px_30px_-8px_rgba(248,113,113,0.5)] dark:hover:bg-[#e0553d]">
             Place order
           </button>
         </div>
