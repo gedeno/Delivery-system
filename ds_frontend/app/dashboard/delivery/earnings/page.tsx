@@ -1,4 +1,5 @@
 // app/dashboard/driver/earnings/page.tsx
+import Orderfetch from "@/app/lib/orders";
 import Input from "@/components/Ui/Input";
 
 const panel = "rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none dark:hover:border-neutral-700";
@@ -18,6 +19,9 @@ const history = [
 ];
 
 export default function DriverEarningsPage() {
+  const orders = Orderfetch()||[]
+  const money = orders.map((i) => i.total_amount)
+
   return (
     <div className="min-h-screen w-full bg-[#faf8f4] px-4 py-6 text-[#1b2b24] transition-colors sm:px-8 lg:px-10 dark:bg-neutral-950 dark:text-white">
       <header className={`flex flex-wrap items-end justify-between gap-4 ${rise}`}>
