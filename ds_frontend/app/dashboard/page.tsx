@@ -5,7 +5,7 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import Button from "@/components/Ui/Button";
 import type { Orders } from "@/app/lib/types";
 import { AllUserdata, UserData } from "../lib/Userdata";
-import Orderfetch, { AdminOrderfetch } from "../lib/orders";
+import Orderfetch, { AdminOrderfetch, ConstomerOrderfetch } from "../lib/orders";
 import CartData from "../lib/CartData";
 import { RestaurantData } from "../lib/restaurantdata";
 
@@ -162,7 +162,7 @@ function Shell({ label, name, badge, stats, children }: ShellProps) {
 /* ---------- one component per role ---------- */
 
 function CustomerView({ name, orders }: ViewProps) {
-  const orderss = Orderfetch() || [];
+  const orderss = Orderfetch()||[]
   const carts = CartData() || [];
 
   const amout = orderss.reduce(
@@ -181,7 +181,7 @@ function CustomerView({ name, orders }: ViewProps) {
       ]}
     >
       <Panel title="Recent orders">
-        <Rows items={orderRows(orders)} />
+        <Rows items={orderRows(orderss)} />
       </Panel>
 
       <Panel title="Your cart">

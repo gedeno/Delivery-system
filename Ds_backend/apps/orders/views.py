@@ -96,12 +96,12 @@ class DeliveryOrderfetch(ModelViewSet):
     permission_classes = [IsAuthenticated]
     def get_queryset(self):
         return Orders.objects.filter(delivery = self.request.user)
-class DeliveryOrderfetch(ModelViewSet):
+class ConstomerOrderfetch(ModelViewSet):
     queryset = Orders.objects.all()
     serializer_class =Orderserializer
     permission_classes = [IsAuthenticated]
     def get_queryset(self):
-        return Orders.objects.filter(delivery = self.request.user)
+        return Orders.objects.filter(customer = self.request.user)
 
 class AdminOrderfetch(ModelViewSet):
     queryset = Orders.objects.all()
