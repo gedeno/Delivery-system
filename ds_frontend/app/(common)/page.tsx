@@ -5,11 +5,14 @@ import Link from "next/link";
 import { useState } from "react";
 import FoodBrowse from "../../components/home/Foodbrowse";
 import HowItWorks from "../../components/home/Howitwork";
+import Reveal from "@/components/home/revel";
 
 const address = "128 Maple Street, Brooklyn";
 const imageSrc = "/images/hero-bowl.jpg"; // put your photo in /public/images/hero-bowl.jpg
 const imageAlt = "Harvest chicken bowl with greens, tomatoes and avocado";
 
+const tickerA = [["🥗", "Fresh bowls"], ["🍕", "Pizza"], ["🍔", "Burgers"], ["🌿", "Plant-based"], ["🍜", "Asian"], ["☕", "Coffee"]];
+const tickerB = [["🥪", "Lunch deals"], ["🍰", "Sweet treats"], ["🌮", "Street food"], ["🍣", "Sushi"], ["🥐", "Fresh bakes"], ["🍹", "Cold drinks"]];
 const quick = ["Bowls", "Pizza", "Burgers", "Coffee", "Plant-based"];
 const faces = [
   ["AM", "from-[#237a57] to-[#2fae7b]"],
@@ -20,18 +23,31 @@ const faces = [
 
 export default function Home() {
   const [imageFailed, setImageFailed] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
 
   return (
     <div className="flex w-full flex-col items-center justify-between">
+    <span aria-hidden className="page-bar pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 bg-gradient-to-r from-[#237a57] via-[#2fae7b] to-[#f2a900]" />
     <section className="relative w-full overflow-hidden bg-[#f3ecdd] transition-colors dark:bg-neutral-950">
       <style>{`
         @keyframes hero-rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
         @keyframes hero-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
         @keyframes hero-bar{from{width:0}to{width:62%}}
+        @keyframes page-bar{0%{transform:scaleX(0);opacity:1}80%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+        @keyframes hero-marquee{to{transform:translateX(-50%)}}
+        @keyframes hero-shine{to{transform:translateX(250%)}}
+        .page-bar{transform-origin:left;animation:page-bar 1.2s ease-out both}
+        @keyframes hero-marquee-rev{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+        @keyframes hero-spin{to{transform:rotate(360deg)}}
+        .hero-marquee{animation:hero-marquee 40s linear infinite}
+        .hero-marquee-rev{animation:hero-marquee-rev 46s linear infinite}
+        .hero-spin{display:inline-block;animation:hero-spin 6s linear infinite}
+        .hero-spin-slow{animation:hero-spin 16s linear infinite}
+        .hero-shine{animation:hero-shine 1.6s ease-in-out infinite}
         .hero-rise{animation:hero-rise .7s cubic-bezier(.2,.7,.2,1) both}
         .hero-float{animation:hero-float 5s ease-in-out infinite}
         .hero-bar{animation:hero-bar 1.6s .6s cubic-bezier(.2,.7,.2,1) both}
-        @media (prefers-reduced-motion:reduce){.hero-rise,.hero-float,.hero-bar{animation:none}}
+        @media (prefers-reduced-motion:reduce){.hero-rise,.hero-float,.hero-bar,.hero-marquee,.hero-marquee-rev,.hero-spin,.hero-spin-slow,.hero-shine,.page-bar{animation:none}}
       `}</style>
 
       {/* background */}
@@ -39,7 +55,7 @@ export default function Home() {
       <span aria-hidden className="pointer-events-none absolute -right-24 top-1/3 size-80 rounded-full bg-[#d4472f]/10 blur-3xl" />
       <span aria-hidden className="pointer-events-none absolute inset-0 opacity-30 [background-image:radial-gradient(#1b2b24_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)] dark:opacity-[0.12] dark:[background-image:radial-gradient(#fff_1px,transparent_1px)]" />
 
-      <div className="relative mx-auto max-w-7xl px-5 pb-14 pt-12 sm:px-8 md:pt-20">
+      <div className="relative w-full px-5 pb-14 pt-12 sm:px-8 md:pt-20 lg:px-12 xl:px-16">
         {/* ---------- headline ---------- */}
         <div className="text-center">
           <span className="hero-rise inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#237a57] shadow-sm ring-1 ring-[#237a57]/15 backdrop-blur dark:bg-emerald-400/10 dark:text-emerald-400 dark:ring-emerald-400/20">
@@ -50,7 +66,7 @@ export default function Home() {
             Local favorites. Freshly delivered.
           </span>
 
-          <h1 className="hero-rise mx-auto mt-6 max-w-4xl text-[40px] font-extrabold leading-[1.05] tracking-tight text-[#1b2b24] [animation-delay:80ms] sm:text-[56px] md:text-[76px] dark:text-white">
+          <h1 className="hero-rise mx-auto mt-6 max-w-5xl text-[40px] font-extrabold leading-[1.05] tracking-tight text-[#1b2b24] [animation-delay:80ms] sm:text-[56px] md:text-[76px] dark:text-white">
             Good food.
             <br />
             <span className="bg-gradient-to-r from-[#237a57] via-[#2fae7b] to-[#237a57] bg-clip-text text-transparent dark:from-emerald-400 dark:via-emerald-200 dark:to-emerald-400">
@@ -68,7 +84,7 @@ export default function Home() {
         <form
           action="/search"
           method="get"
-          className="hero-rise mx-auto mt-10 flex max-w-4xl flex-col gap-2 rounded-3xl bg-white p-2 shadow-2xl shadow-[#1b2b24]/10 ring-1 ring-black/5 transition-all duration-300 [animation-delay:240ms] focus-within:ring-2 focus-within:ring-[#237a57]/50 md:flex-row md:items-center md:rounded-full dark:bg-neutral-900 dark:shadow-none dark:ring-white/10 dark:focus-within:ring-emerald-400/60 dark:hover:ring-emerald-400/30"
+          className="hero-rise mx-auto mt-10 flex w-full flex-col gap-2 rounded-3xl bg-white p-2 shadow-2xl shadow-[#1b2b24]/10 ring-1 ring-black/5 transition-all duration-300 [animation-delay:240ms] focus-within:ring-2 focus-within:ring-[#237a57]/50 md:flex-row md:items-center md:rounded-full dark:bg-neutral-900 dark:shadow-none dark:ring-white/10 dark:focus-within:ring-emerald-400/60 dark:hover:ring-emerald-400/30"
         >
           <div className="flex items-center gap-3 rounded-full px-4 py-2.5 md:w-[32%] md:border-r md:border-neutral-200 dark:md:border-neutral-800">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#fdeee6] dark:bg-[#d4472f]/15">
@@ -149,9 +165,10 @@ export default function Home() {
         </div>
 
         {/* ---------- bento showcase ---------- */}
-        <div className="hero-rise mt-14 grid gap-4 [animation-delay:400ms] md:grid-cols-3 md:grid-rows-2">
+        <div className="mt-14 grid gap-4 md:grid-cols-3 md:grid-rows-2">
           {/* big photo card */}
-          <div className="group relative min-h-[320px] overflow-hidden rounded-[28px] bg-gradient-to-br from-[#237a57] via-[#1d6849] to-[#164d38] shadow-xl shadow-[#1b2b24]/10 ring-1 ring-black/5 md:col-span-2 md:row-span-2 md:min-h-[480px] dark:shadow-none dark:ring-white/10">
+          <Reveal from="left" className="md:col-span-2 md:row-span-2">
+          <div className="group relative h-full min-h-[320px] overflow-hidden rounded-[28px] bg-gradient-to-br from-[#237a57] via-[#1d6849] to-[#164d38] shadow-xl shadow-[#1b2b24]/10 ring-1 ring-black/5 md:min-h-[480px] dark:shadow-none dark:ring-white/10">
             {/* fallback art, visible whenever the photo is missing */}
             <span aria-hidden className="absolute inset-0 grid place-items-center text-[120px] opacity-30 transition-transform duration-700 group-hover:scale-110 sm:text-[160px]">🥗</span>
             {!imageFailed && (
@@ -162,8 +179,15 @@ export default function Home() {
                 priority
                 sizes="(min-width: 768px) 66vw, 100vw"
                 onError={() => setImageFailed(true)}
-                className="object-cover transition-transform duration-700 group-hover:scale-105"
+                onLoad={() => setImageLoaded(true)}
+                className={`object-cover transition-all duration-700 group-hover:scale-105 ${imageLoaded ? "opacity-100" : "opacity-0"}`}
               />
+            )}
+            {/* loading shimmer until the photo is ready */}
+            {!imageLoaded && !imageFailed && (
+              <span aria-hidden className="absolute inset-0 overflow-hidden bg-white/5">
+                <span className="hero-shine absolute inset-y-0 -left-1/2 w-1/2 skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+              </span>
             )}
             <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
 
@@ -183,8 +207,11 @@ export default function Home() {
             </div>
           </div>
 
+          </Reveal>
+
           {/* rating card */}
-          <div className="group relative overflow-hidden rounded-[28px] bg-[#1b2b24] p-6 text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl dark:bg-neutral-900 dark:ring-1 dark:ring-white/10 dark:hover:ring-emerald-400/40">
+          <Reveal from="right" delay={120}>
+          <div className="group relative h-full overflow-hidden rounded-[28px] bg-[#1b2b24] p-6 text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl dark:bg-neutral-900 dark:ring-1 dark:ring-white/10 dark:hover:ring-emerald-400/40">
             <span aria-hidden className="absolute -right-8 -top-8 size-32 rounded-full bg-[#237a57]/40 blur-2xl transition-transform duration-500 group-hover:scale-150" />
             <div className="relative flex items-end gap-2">
               <p className="text-[52px] font-extrabold leading-none tracking-tight">4.9</p>
@@ -201,8 +228,11 @@ export default function Home() {
             </div>
           </div>
 
+          </Reveal>
+
           {/* delivery card */}
-          <div className="rounded-[28px] border border-neutral-200 bg-white p-6 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none dark:hover:border-emerald-400/40">
+          <Reveal from="right" delay={240}>
+          <div className="h-full rounded-[28px] border border-neutral-200 bg-white p-6 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none dark:hover:border-emerald-400/40">
             <div className="flex items-center justify-between">
               <p className="text-[12px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Delivery time</p>
               <span className="flex items-center gap-1.5 rounded-full bg-[#e3efe4] px-2.5 py-1 text-[11px] font-bold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">
@@ -217,9 +247,50 @@ export default function Home() {
               <span>Kitchen</span><span>On the way</span><span>Your door</span>
             </div>
           </div>
+          </Reveal>
         </div>
       </div>
     </section>
+
+    {/* crossing ribbons: two tilted bands scrolling in opposite directions + rotating badge */}
+    <div aria-hidden className="relative w-full overflow-hidden bg-[#f3ecdd] py-16 transition-colors sm:py-20 md:py-28 dark:bg-neutral-950">
+      <div className="group relative mx-auto h-[190px] w-full sm:h-[230px] md:h-[300px]">
+        {/* ribbon A (green) */}
+        <div className="absolute inset-x-[-8%] top-1/2 z-0 -translate-y-1/2 -rotate-3 overflow-hidden bg-[#237a57] py-4 shadow-xl sm:py-5 md:py-7 dark:bg-emerald-900 dark:ring-1 dark:ring-emerald-400/20">
+          <div className="hero-marquee flex w-max items-center gap-8 whitespace-nowrap text-[20px] font-extrabold tracking-tight text-white group-hover:[animation-play-state:paused] sm:gap-10 sm:text-[26px] md:gap-14 md:text-[34px]">
+            {[...tickerA, ...tickerA, ...tickerA, ...tickerA].map(([e, t], i) => (
+              <span key={i} className="flex items-center gap-8 sm:gap-10 md:gap-14">
+                <span className="flex items-center gap-3"><span className="hero-spin">{e}</span>{t}</span>
+                <span className="text-white/40">✦</span>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* ribbon B (dark / red), crossing on top, reversed direction */}
+        <div className="absolute inset-x-[-8%] top-1/2 z-10 -translate-y-1/2 rotate-3 overflow-hidden bg-[#1b2b24] py-4 shadow-2xl sm:py-5 md:py-7 dark:bg-[#d4472f] dark:ring-1 dark:ring-white/10">
+          <div className="hero-marquee-rev flex w-max items-center gap-8 whitespace-nowrap text-[20px] font-extrabold tracking-tight text-white group-hover:[animation-play-state:paused] sm:gap-10 sm:text-[26px] md:gap-14 md:text-[34px]">
+            {[...tickerB, ...tickerB, ...tickerB, ...tickerB].map(([e, t], i) => (
+              <span key={i} className="flex items-center gap-8 sm:gap-10 md:gap-14">
+                <span className="flex items-center gap-3"><span className="hero-spin [animation-direction:reverse]">{e}</span>{t}</span>
+                <span className="text-[#f2a900]">✦</span>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* rotating circular badge */}
+        <div className="absolute right-4 top-1/2 z-20 hidden size-28 -translate-y-1/2 place-items-center rounded-full bg-white shadow-2xl ring-4 ring-[#f3ecdd] sm:grid md:right-14 md:size-36 dark:bg-neutral-900 dark:ring-neutral-950">
+          <svg viewBox="0 0 120 120" className="hero-spin-slow absolute inset-0 size-full text-[#1b2b24] dark:text-white">
+            <defs><path id="hero-circle" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0" /></defs>
+            <text fill="currentColor" fontSize="11.5" fontWeight="800" letterSpacing="2.6">
+              <textPath href="#hero-circle">FRESH • LOCAL • FAST • FRESH • LOCAL • FAST •</textPath>
+            </text>
+          </svg>
+          <span className="text-[34px] md:text-[44px]">🍴</span>
+        </div>
+      </div>
+    </div>
 
       <FoodBrowse />
       <HowItWorks />

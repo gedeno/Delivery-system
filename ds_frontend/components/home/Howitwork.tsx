@@ -3,7 +3,8 @@
 // components/HowItWorks.tsx
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
-import Reveal from "./Reveal";
+import Reveal from "./revel";
+
 
 /* ---------- Icons (inline, inherit color) ---------- */
 

@@ -7,20 +7,27 @@ import FoodCard from "../Ui/FoodCard";
 import { MenuData } from "@/app/lib/Menudata";
 import { RestaurantData } from "@/app/lib/restaurantdata";
 import RestaurantCard from "../Ui/RestaurantCard";
-import Reveal from "./Reveal";
+import Reveal from "./revel";
+
 
 
 /* ---------- Data (replace with your API / CMS) ---------- */
 
-const categories = [
-  { id: "all", label: "All food", emoji: "" },
-  { id: "bowls", label: "Fresh bowls", emoji: "🥗" },
-  { id: "pizza", label: "Pizza", emoji: "🍕" },
-  { id: "burgers", label: "Burgers", emoji: "🍔" },
-  { id: "plant", label: "Plant-based", emoji: "🌿" },
-  { id: "asian", label: "Asian", emoji: "🍜" },
-  { id: "coffee", label: "Coffee", emoji: "☕" },
+type Cat = { id: string; label: string; emoji: string; keys: string[] }; // keys = words matched against Category / cuisine_type / name
+
+const categories: Cat[] = [
+  { id: "all", label: "All food", emoji: "", keys: [] },
+  { id: "bowls", label: "Fresh bowls", emoji: "🥗", keys: ["bowl", "salad", "healthy"] },
+  { id: "pizza", label: "Pizza", emoji: "🍕", keys: ["pizza", "italian", "pasta"] },
+  { id: "burgers", label: "Burgers", emoji: "🍔", keys: ["burger", "american", "fries", "sandwich"] },
+  { id: "plant", label: "Plant-based", emoji: "🌿", keys: ["plant", "vegan", "vegetarian"] },
+  { id: "asian", label: "Asian", emoji: "🍜", keys: ["asian", "chinese", "thai", "japan", "sushi", "noodle", "ramen", "korean", "indian"] },
+  { id: "coffee", label: "Coffee", emoji: "☕", keys: ["coffee", "cafe", "café", "espresso", "latte", "bakery"] },
 ];
+
+// does this item belong to the chosen category? ("All food" matches everything)
+const matches = (c: Cat, ...texts: (string | undefined)[]) =>
+  c.keys.length === 0 || c.keys.some((k) => texts.join(" ").toLowerCase().includes(k));
 
 
 
@@ -152,6 +159,11 @@ export default function FoodBrowse() {
   const loadingMenus = menusRaw == null
   const loadingRestaurants = restaurantsRaw == null
 
+  // filter both lists by the selected category tile
+  const cat = categories.find((c) => c.id === active) || categories[0]
+  const shownRestaurants = restaurants.filter((r) => matches(cat, r.cuisine_type, r.Res_name, r.description))
+  const shownMenus = menus.filter((m) => matches(cat, m.Category, m.Item_name, m.description))
+
   return (
     <section className="w-full bg-[#faf8f3] transition-colors dark:bg-neutral-950">
       <style>{`
@@ -179,6 +191,7 @@ export default function FoodBrowse() {
           >
             {categories.map((c) => {
               const selected = c.id === active;
+              const n = menus.filter((m) => matches(c, m.Category, m.Item_name, m.description)).length;
               return (
                 <button
                   key={c.id}
@@ -202,10 +215,18 @@ export default function FoodBrowse() {
                     {c.emoji || "🍽️"}
                   </span>
                   <span className="text-[12px] font-semibold leading-tight">{c.label}</span>
+                  {!loadingMenus && <span className="-mt-1 text-[10px] opacity-70">{n} {n === 1 ? "dish" : "dishes"}</span>}
                 </button>
               );
             })}
           </div>
+          {!loadingMenus && !loadingRestaurants && (
+            <p aria-live="polite" className="mt-4 text-[13px] text-neutral-500 dark:text-neutral-400">
+              Showing <b className="text-[#1b2b24] dark:text-white">{shownRestaurants.length}</b> {shownRestaurants.length === 1 ? "kitchen" : "kitchens"} and{" "}
+              <b className="text-[#1b2b24] dark:text-white">{shownMenus.length}</b> {shownMenus.length === 1 ? "dish" : "dishes"}
+              {cat.id !== "all" && <> for <b className="text-[#237a57] dark:text-emerald-400">{cat.label}</b></>}.
+            </p>
+          )}
         </div>
 
         {/* Neighborhood favorites */}
@@ -220,9 +241,9 @@ export default function FoodBrowse() {
           </Reveal>
           {loadingRestaurants ? (
             <SkeletonGrid />
-          ) : restaurants.length ? (
+          ) : shownRestaurants.length ? (
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">
-              {restaurants.map((item, i)=>(
+              {shownRestaurants.map((item, i)=>(
                 <Reveal key={item.id} delay={(i % 4) * 90} from="zoom">
                   <RestaurantCard item= {item}/>
                 </Reveal>
@@ -269,9 +290,9 @@ export default function FoodBrowse() {
           </Reveal>
           {loadingMenus ? (
             <SkeletonGrid />
-          ) : menus.length ? (
+          ) : shownMenus.length ? (
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">
-              {menus.map((item, i)=>(
+              {shownMenus.map((item, i)=>(
                 <Reveal key={item.id} delay={(i % 4) * 90} from="zoom">
                   <FoodCard variant="user" item= {item}/>
                 </Reveal>
