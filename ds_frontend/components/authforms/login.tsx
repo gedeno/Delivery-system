@@ -37,11 +37,12 @@ export default function Loginform(){
     } 
 
     return(
-        <form onSubmit={submithandler} className="space-y-4">
+        <form onSubmit={submithandler} className="space-y-4" autoComplete="off">
                 <Input
                 onChange={inputhandler}
                   label="username"
                   name="username"
+                  autoComplete="off"
                   required
                   placeholder="Gedish"
                 />
@@ -52,6 +53,7 @@ export default function Loginform(){
                   label="Password"
                   name="password"
                   type="password"
+                  autoComplete="new-password"
                   required
                   placeholder="••••••••••••"
                 />
