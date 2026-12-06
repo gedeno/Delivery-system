@@ -1,29 +1,40 @@
 
-from openai import OpenAI
-from django.conf import settings
-from pgvector.django import CosineDistance
+import numpy as np
+from sentence_transformers import SentenceTransformer
 
 from .models import Document
 
-client = OpenAI(api_key=settings.OPENAI_API_KEY)
+
+embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
 
 
 def retrieve_documents(question, limit=5):
-    # Convert user question into an embedding
-    response = client.embeddings.create(
-        model="text-embedding-3-small",
-        input=question
+
+    # Convert question into an embedding
+    question_embedding = embedding_model.encode(question)
+
+    # Get documents that have embeddings
+    documents = Document.objects.filter(
+        embedding__isnull=False
     )
 
-    question_embedding = response.data[0].embedding
+    results = []
 
-    # Search similar documents
-    documents = (
-        Document.objects
-        .annotate(
-            distance=CosineDistance("embedding", question_embedding)
+    # Compare question with stored embeddings
+    for document in documents:
+        document_embedding = np.array(document.embedding)
+
+        similarity = np.dot(
+            question_embedding,
+            document_embedding
+        ) / (
+            np.linalg.norm(question_embedding)
+            * np.linalg.norm(document_embedding)
         )
-        .order_by("distance")[:limit]
-    )
 
-    return documents
+        results.append((similarity, document))
+
+    # Return most similar documents
+    results.sort(key=lambda x: x[0], reverse=True)
+
+    return [document for similarity, document in results[:limit]]
