@@ -28,6 +28,7 @@ urlpatterns = [
     path('users/',include('apps.accounts.urls')),
     path('restaurants/' , include('apps.restaurants.urls')),
     path('orders/', include('apps.orders.urls')),
+    path('rag/', include('apps.rag.urls')),
     path('auth/',include('rest_framework.urls')),
     path('api/token/',TokenObtainPairView.as_view(),name='token_obtaind_pair'),
     path('api/token/refresh/',TokenRefreshView.as_view())

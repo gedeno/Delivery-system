@@ -1,5 +1,9 @@
 
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import (
+    api_view,
+    permission_classes,
+    authentication_classes,
+)
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
@@ -7,6 +11,7 @@ from .query_service import ask_rag
 
 
 @api_view(["POST"])
+@authentication_classes([])
 @permission_classes([AllowAny])
 def rag_ask(request):
     question = request.data.get("question", "").strip()
