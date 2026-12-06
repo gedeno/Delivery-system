@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 
 import {
   ArrowUpRight,
+  Bot,
   ClipboardList,
   CreditCard,
   Home,
@@ -28,13 +29,17 @@ import { UserData } from "@/app/lib/Userdata";
 
 
 
-type NavItem = { label: string; href: string; icon: ReactNode };
+type NavItem = { label: string; href: string; icon: ReactNode; badge?: string };
 
 // shown at the top of the menu for every user
 const home: NavItem = { label: "Home", href: "/", icon: <Home className="h-5 w-5" /> };
 
+// AI assistant: shown for every user, right under Home
+const chatbot: NavItem = { label: "AI Assistant", href: "/chatbot", icon: <Bot className="h-5 w-5" />, badge: "AI" };
+
 const customer: NavItem[] = [
   home,
+  chatbot,
   { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard className="h-5 w-5" /> },
   { label: "Restaurants", href: "/restaurantlist", icon: <Store className="h-5 w-5" /> },
   { label: "My Orders", href: "/dashboard/customer/orders", icon: <ShoppingBag className="h-5 w-5" /> },
@@ -44,6 +49,7 @@ const customer: NavItem[] = [
 
 const delivery: NavItem[] = [
   home,
+  chatbot,
   { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard className="h-5 w-5" /> },
   { label: "My Deliveries", href: "/dashboard/delivery/orders", icon: <Truck className="h-5 w-5" /> },
   { label: "Earnings", href: "/dashboard/delivery/earnings", icon: <Wallet className="h-5 w-5" /> },
@@ -52,6 +58,7 @@ const delivery: NavItem[] = [
 
 const owner: NavItem[] = [
   home,
+  chatbot,
   { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard className="h-5 w-5" /> },
   { label: "My Restaurants", href: "/dashboard/owner/Myrestaurant", icon: <Store className="h-5 w-5" /> },
   { label: "Orders", href: "/dashboard/owner/order", icon: <ClipboardList className="h-5 w-5" /> },
@@ -60,6 +67,7 @@ const owner: NavItem[] = [
 
 const admin: NavItem[] = [
   home,
+  chatbot,
   { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard className="h-5 w-5" /> },
   { label: "Users", href: "/dashboard/admin/users", icon: <Users className="h-5 w-5" /> },
   { label: "Restaurants", href: "/dashboard/admin/restaurants", icon: <Store className="h-5 w-5" /> },
@@ -112,6 +120,12 @@ const activeHref = [...navItems] // copy, so the menu order isn't changed
 
     return (
     <>
+      <style>{`
+        @keyframes sb-in{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+        .sb-in{animation:sb-in .35s cubic-bezier(.2,.7,.2,1) both}
+        @media (prefers-reduced-motion:reduce){.sb-in{animation:none}}
+      `}</style>
+
       {/* backdrop */}
       <div
         aria-hidden="true"
@@ -141,7 +155,7 @@ const activeHref = [...navItems] // copy, so the menu order isn't changed
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="rounded-xl p-2 text-neutral-700 hover:bg-black/5 dark:text-neutral-300 dark:hover:bg-white/10"
+            className="rounded-xl p-2 text-neutral-700 transition-all hover:rotate-90 hover:bg-black/5 active:scale-90 dark:text-neutral-300 dark:hover:bg-white/10"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
@@ -152,7 +166,7 @@ const activeHref = [...navItems] // copy, so the menu order isn't changed
         </p>
 
         <nav aria-label="Dashboard" className="flex flex-col gap-1">
-          {navItems.map((item) => {
+          {navItems.map((item, i) => {
             const on = item.href === activeHref;
             return (
               <Link
@@ -160,20 +174,27 @@ const activeHref = [...navItems] // copy, so the menu order isn't changed
                 href={item.href}
                 onClick={onClose}
                 aria-current={on ? "page" : undefined}
-                className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-colors ${
+                style={{ animationDelay: open ? `${i * 40}ms` : undefined }}
+                className={`group relative flex min-h-12 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-all duration-200 hover:translate-x-1 active:scale-[0.98] ${open ? "sb-in" : ""} ${
                   on
-                    ? "bg-[#fbe6e1] text-[#d4472f] dark:bg-[#d4472f]/15 dark:text-[#ff8a73]"
+                    ? "bg-[#fbe6e1] text-[#d4472f] before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-[#d4472f] dark:bg-[#d4472f]/15 dark:text-[#ff8a73] dark:before:bg-[#ff8a73]"
                     : "text-[#1b2b24] hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/10"
                 }`}
               >
-                <span aria-hidden>{item.icon}</span>
-                {item.label}
+                <span aria-hidden className="transition-transform duration-200 group-hover:scale-110">{item.icon}</span>
+                <span className="flex-1">{item.label}</span>
+                {item.badge && (
+                  <span className="relative rounded-full bg-[#237a57] px-2 py-0.5 text-[9px] font-bold tracking-wide text-white dark:bg-emerald-400 dark:text-neutral-950">
+                    <span aria-hidden className="absolute inset-0 rounded-full bg-[#237a57] opacity-40 motion-safe:animate-ping dark:bg-emerald-400" />
+                    <span className="relative">{item.badge}</span>
+                  </span>
+                )}
               </Link>
             );
           })}
         </nav>
 
-        <div className="mt-auto rounded-2xl bg-[#e6f0ea] p-4 dark:bg-emerald-400/10">
+        <div className="mt-auto rounded-2xl bg-[#e6f0ea] p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:bg-emerald-400/10 dark:hover:shadow-none">
           <p className="text-[13px] font-bold text-neutral-900 dark:text-neutral-100">
             Good food. Good neighbors.
           </p>
@@ -183,9 +204,9 @@ const activeHref = [...navItems] // copy, so the menu order isn't changed
           <Link
             href="/support"
             onClick={onClose}
-            className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-[#297451] dark:text-emerald-400"
+            className="group/s mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-[#297451] hover:underline dark:text-emerald-400"
           >
-            Contact support <ArrowUpRight size={12} aria-hidden />
+            Contact support <ArrowUpRight size={12} aria-hidden className="transition-transform group-hover/s:-translate-y-0.5 group-hover/s:translate-x-0.5" />
           </Link>
         </div>
       </aside>

@@ -22,6 +22,8 @@ const NAV = [
   { href: "/orders", label: "My orders" },
 ];
 
+const CHATBOT_HREF = "/chatbot"; // route of the AI assistant page
+
 /* shared look for round icon buttons */
 const iconBtn =
   "relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-neutral-900 transition hover:bg-black/5 hover:text-[#237a57] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#237a57]/50 dark:text-neutral-100 dark:hover:bg-white/10 dark:hover:text-emerald-400 dark:focus-visible:ring-emerald-400/50";
@@ -194,6 +196,28 @@ export default function Header({
                 )
               )}
             </nav>
+
+            {/* AI assistant: icon on mobile, icon + "Ask AI" from sm up */}
+            <Link
+              href={CHATBOT_HREF}
+              aria-label="Ask the AI assistant"
+              aria-current={isActive(CHATBOT_HREF) ? "page" : undefined}
+              className={`${pillBtn} group relative w-10 sm:w-auto sm:px-3.5 ${
+                isActive(CHATBOT_HREF)
+                  ? "bg-[#237a57] text-white shadow-sm dark:bg-emerald-500 dark:text-neutral-950"
+                  : "bg-[#e3efe4] text-[#237a57] hover:-translate-y-0.5 hover:bg-[#237a57] hover:text-white hover:shadow-md active:scale-95 dark:bg-emerald-400/10 dark:text-emerald-400 dark:hover:bg-emerald-400 dark:hover:text-neutral-950"
+              }`}
+            >
+              <svg {...svgProps} className="transition-transform duration-300 group-hover:rotate-12">
+                <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.3-4.6A8 8 0 1 1 21 12z" />
+                <path d="M9 12h.01M12 12h.01M15 12h.01" />
+              </svg>
+              <span className="hidden sm:inline">Ask AI</span>
+              <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex size-2.5 sm:-right-0.5 sm:-top-0.5">
+                <span className="absolute inline-flex size-full rounded-full bg-[#d4472f] opacity-60 motion-safe:animate-ping" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-[#d4472f] ring-2 ring-white dark:ring-neutral-950" />
+              </span>
+            </Link>
 
             <ThemeToggle />
 
