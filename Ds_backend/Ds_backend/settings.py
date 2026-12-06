@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'apps.orders',
     'rest_framework',
     'corsheaders',
+    'apps.rag',
 ]
 
 MIDDLEWARE = [
