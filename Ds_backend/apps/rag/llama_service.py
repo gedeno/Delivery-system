@@ -19,8 +19,10 @@ def create_rag_index():
         embedding__isnull=False
     )
 
-    nodes = [
-        TextNode(
+    nodes = []
+
+    for doc in documents:
+        node = TextNode(
             text=doc.content,
             id_=str(doc.id),
             embedding=doc.embedding,
@@ -29,8 +31,8 @@ def create_rag_index():
                 "source_id": doc.source_id,
             },
         )
-        for doc in documents
-    ]
+
+        nodes.append(node)
 
     return VectorStoreIndex(
         nodes,

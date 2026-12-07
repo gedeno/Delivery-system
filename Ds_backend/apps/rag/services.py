@@ -18,16 +18,16 @@ def prepare_restaurant_documents():
 
         for item in menu_items:
             content = f"""
-Restaurant: {restaurant.Res_name}
-Address: {restaurant.address}
-Cuisine: {restaurant.cuisine_type}
-Description: {restaurant.description}
-Menu item: {item.Item_name}
-Category: {item.Category}
-Price: {item.price} Birr
-Description: {item.description}
-Available: {item.is_available}
-"""
+                Restaurant: {restaurant.Res_name}
+                Address: {restaurant.address}
+                Cuisine: {restaurant.cuisine_type}
+                Description: {restaurant.description}
+                Menu item: {item.Item_name}
+                Category: {item.Category}
+                Price: {item.price} Birr
+                Description: {item.description}
+                Available: {item.is_available}
+                """
 
             Document.objects.update_or_create(
                 source="menu_item",
