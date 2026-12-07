@@ -37,8 +37,8 @@ export default function FoodCard({item }:MenuProp ) {
   return(
 
       <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-white p-2 ring-1 ring-neutral-200/80 transition-all duration-300 hover:shadow-[0_18px_40px_-20px_rgba(0,0,0,0.28)] hover:ring-neutral-300 motion-safe:hover:-translate-y-0.5 dark:bg-neutral-900 dark:ring-neutral-800 dark:hover:ring-neutral-700 dark:hover:shadow-[0_18px_40px_-20px_rgba(0,0,0,0.8)]">
-      {/* image */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-neutral-100 dark:bg-neutral-800">
+      {/* image (taller: was aspect-[4/3]) */}
+      <div className="relative aspect-[5/4] w-full overflow-hidden rounded-[20px] bg-neutral-100 dark:bg-neutral-800">
         <span
           aria-hidden
           className="absolute inset-0 grid place-items-center text-4xl font-semibold text-neutral-300 dark:text-neutral-600"
