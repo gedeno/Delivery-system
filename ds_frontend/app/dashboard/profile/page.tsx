@@ -2,7 +2,19 @@
  
 // components/OwnerProfilePage.tsx
 import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
-import { AlertCircle, CheckCircle2, Circle, LogOut } from "lucide-react";
+import {
+  AlertCircle,
+  Bell,
+  CalendarDays,
+  CheckCircle2,
+  Circle,
+  KeyRound,
+  LifeBuoy,
+  LogOut,
+  Store,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import Input from "@/components/Ui/Input";
 import Button from "@/components/Ui/Button";
 import { UserData } from "@/app/lib/Userdata";
@@ -70,9 +82,14 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase())
     .join("");
  
+/* ---------- style tokens (UI only) ---------- */
+ 
 const panel =
-  "rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg focus-within:border-[#237a57]/40 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none dark:hover:border-neutral-700 dark:focus-within:border-emerald-400/40";
-const heading = "text-[15px] font-bold text-[#1b2b24] dark:text-white";
+  "overflow-hidden rounded-3xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(27,43,36,.04),0_12px_32px_-16px_rgba(27,43,36,.18)] transition-colors focus-within:border-[#237a57]/40 dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none dark:focus-within:border-emerald-400/40";
+const body = "p-5 sm:p-8";
+const footerBar =
+  "flex flex-col-reverse gap-3 border-t border-neutral-100 bg-neutral-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 dark:border-neutral-800 dark:bg-neutral-950/40";
+const footerHint = "text-[12px] text-neutral-500 dark:text-neutral-400";
 const rise = "animate-[fadeUp_.6s_ease-out_backwards] motion-reduce:animate-none";
  
 /** Runs one section's save: validates, shows saving/done/failed, and never double-submits. */
@@ -102,23 +119,41 @@ async function runFlow(
 const clearNotice = (setFlow: Dispatch<SetStateAction<Flow>>) =>
   setFlow((f) => ({ ...f, done: false, failed: false }));
  
+/* ---------- small UI pieces ---------- */
+ 
+function SectionHead({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
+  return (
+    <div className="flex items-start gap-4">
+      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#e3f1ea] text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">
+        <Icon size={20} aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <h2 className="text-[17px] font-semibold tracking-tight text-[#1b2b24] dark:text-white">{title}</h2>
+        <p className="mt-0.5 text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">{text}</p>
+      </div>
+    </div>
+  );
+}
+ 
 function Notice({ kind, title, text }: { kind: "ok" | "error"; title: string; text?: string }) {
   const ok = kind === "ok";
   return (
     <div
       role={ok ? "status" : "alert"}
-      className={`mt-5 flex gap-3 rounded-xl p-4 animate-[fadeUp_.4s_ease-out_backwards] motion-reduce:animate-none ${
-        ok ? "bg-[#e6f0ea] dark:bg-emerald-400/10" : "bg-[#fdeee6] dark:bg-[#d4472f]/15"
+      className={`mt-6 flex gap-3 rounded-2xl border p-4 ${
+        ok
+          ? "border-[#237a57]/20 bg-[#e6f0ea] dark:border-emerald-400/20 dark:bg-emerald-400/10"
+          : "border-[#d4472f]/20 bg-[#fdeee6] dark:border-[#d4472f]/30 dark:bg-[#d4472f]/15"
       }`}
     >
       {ok ? (
-        <CheckCircle2 size={16} aria-hidden className="mt-0.5 shrink-0 text-[#237a57] dark:text-emerald-400" />
+        <CheckCircle2 size={18} aria-hidden className="mt-0.5 shrink-0 text-[#237a57] dark:text-emerald-400" />
       ) : (
-        <AlertCircle size={16} aria-hidden className="mt-0.5 shrink-0 text-[#d4472f] dark:text-[#ff8a73]" />
+        <AlertCircle size={18} aria-hidden className="mt-0.5 shrink-0 text-[#d4472f] dark:text-[#ff8a73]" />
       )}
       <div>
-        <p className="text-[12px] font-bold">{title}</p>
-        {text && <p className="mt-1 text-[11px] text-neutral-600 dark:text-neutral-400">{text}</p>}
+        <p className="text-[13px] font-semibold text-[#1b2b24] dark:text-white">{title}</p>
+        {text && <p className="mt-0.5 text-[12px] text-neutral-600 dark:text-neutral-400">{text}</p>}
       </div>
     </div>
   );
@@ -132,12 +167,12 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: () =
       aria-checked={checked}
       aria-label={label}
       onClick={onChange}
-      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-all duration-300 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#237a57] focus-visible:ring-offset-2 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-neutral-900 ${
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#237a57] focus-visible:ring-offset-2 dark:focus-visible:ring-emerald-400 dark:focus-visible:ring-offset-neutral-900 ${
         checked ? "bg-[#237a57] dark:bg-emerald-500" : "bg-neutral-300 dark:bg-neutral-700"
       }`}
     >
       <span
-        className={`inline-block size-5 rounded-full bg-white shadow transition-transform duration-300 ${
+        className={`inline-block size-5 rounded-full bg-white shadow-md transition-transform duration-300 ${
           checked ? "translate-x-6" : "translate-x-1"
         }`}
       />
@@ -240,207 +275,273 @@ export default function OwnerProfilePage({
   const Inti = `${users?.first_name?.[0] ?? ""}${users?.last_name?.[0] ?? ""}`;
  
   return (
-    <div className="min-h-screen w-full bg-[#faf8f4] px-4 py-6 text-[#1b2b24] transition-colors sm:px-8 lg:px-10 dark:bg-neutral-950 dark:text-white">
-      {/* Heading */}
-      <header className={rise}>
-        <p className="text-[10px] font-bold uppercase tracking-wide text-[#237a57] dark:text-emerald-400">Vendor workspace</p>
-        <h1 className="mt-2 text-[26px] font-bold tracking-tight sm:text-[32px]">Profile</h1>
-        <p className="mt-2 text-[13px] text-neutral-500 dark:text-neutral-400">
-          Manage your personal details, password and how we keep you in the loop.
-        </p>
-      </header>
- 
-      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[340px_1fr]">
-        {/* ---------- left: identity ---------- */}
-        <aside className="space-y-4 xl:sticky xl:top-6">
-          <section className={`${panel} ${rise} group text-center`} style={{ animationDelay: "80ms" }}>
-            <div
+    <div className="min-h-screen w-full bg-[#f6f4ee] px-4 py-6 text-[#1b2b24] transition-colors sm:px-8 lg:px-10 dark:bg-neutral-950 dark:text-white">
+      <div className={`mx-auto w-full max-w-6xl ${rise}`}>
+        {/* Heading */}
+        <header>
+          <h1 className="text-[28px] font-bold tracking-tight sm:text-[34px]">Profile</h1>
+          <p className="mt-1.5 max-w-xl text-[14px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+            Manage your personal details, password and how we keep you in the loop.
+          </p>
+        </header>
+
+        {/* ---------- identity hero ---------- */}
+        <section className={`${panel} mt-6`}>
+          <div className="relative h-32 overflow-hidden bg-gradient-to-br from-[#2d8a63] via-[#1d6849] to-[#123d2c] sm:h-40 dark:from-emerald-800 dark:via-emerald-900 dark:to-neutral-900">
+            <span
               aria-hidden
-              className="mx-auto grid size-20 place-items-center rounded-2xl bg-[#8a5a1f] text-[26px] font-bold text-white shadow-sm ring-4 ring-[#8a5a1f]/15 transition-all duration-300 group-hover:rotate-3 group-hover:scale-105 group-hover:ring-8"
-            >
-              {Inti}
-            </div>
-            <h2 className="mt-4 truncate text-[18px] font-bold">{`${users?.first_name} ${users?.last_name} `}</h2>
-            <p className="mt-1 truncate text-[12px] text-neutral-500 dark:text-neutral-400">{users?.email}</p>
-            <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#e3f1ea] px-3 py-1.5 text-[11px] font-semibold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">
-              <span className="relative flex size-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#237a57] opacity-75 motion-reduce:animate-none dark:bg-emerald-400" />
-                <span className="relative inline-flex size-1.5 rounded-full bg-[#237a57] dark:bg-emerald-400" />
-              </span>
-             {users?.role}
-            </span>
- 
-            <dl className="mt-5 grid grid-cols-2 divide-x divide-neutral-200 rounded-2xl bg-[#faf8f4] py-3 text-left dark:divide-neutral-800 dark:bg-neutral-950">
-              <div className="px-4">
-                <dd className="font-mono text-[17px] font-semibold tabular-nums">{restaurantCount}</dd>
-                <dt className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">Restaurants</dt>
+              className="absolute inset-0 opacity-60"
+              style={{
+                backgroundImage: "radial-gradient(rgba(255,255,255,.16) 1px, transparent 1px)",
+                backgroundSize: "20px 20px",
+              }}
+            />
+            <span aria-hidden className="absolute -right-16 -top-20 size-64 rounded-full bg-[#f2a900]/25 blur-3xl dark:bg-amber-400/10" />
+            <span aria-hidden className="absolute -bottom-24 left-1/4 size-56 rounded-full bg-white/10 blur-3xl" />
+          </div>
+
+          <div className="flex flex-col gap-6 px-5 pb-6 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
+            <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end">
+              <div
+                aria-hidden
+                className="grid size-24 shrink-0 place-items-center rounded-3xl bg-gradient-to-br from-[#b07a2c] to-[#8a5a1f] text-[30px] font-bold text-white shadow-lg ring-4 ring-white sm:size-28 sm:text-[34px] dark:ring-neutral-900"
+              >
+                {Inti}
               </div>
-              <div className="px-4">
-                <dd className="text-[14px] font-semibold leading-[1.6]">{memberSince}</dd>
-                <dt className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">Member since</dt>
+              <div className="min-w-0 pb-1">
+                <h2 className="truncate text-[22px] font-bold tracking-tight sm:text-[26px]">{`${users?.first_name} ${users?.last_name} `}</h2>
+                <p className="mt-0.5 truncate text-[13px] text-neutral-500 dark:text-neutral-400">{users?.email}</p>
+                <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#e3f1ea] px-3 py-1.5 text-[12px] font-semibold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">
+                  <span className="relative flex size-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#237a57] opacity-75 motion-reduce:animate-none dark:bg-emerald-400" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-[#237a57] dark:bg-emerald-400" />
+                  </span>
+                  {users?.role}
+                </span>
+              </div>
+            </div>
+
+            <dl className="grid grid-cols-2 gap-3 sm:w-auto lg:min-w-[360px]">
+              <div className="flex items-center gap-3 rounded-2xl border border-neutral-200/80 bg-[#faf8f4] px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950">
+                <span className="grid size-9 place-items-center rounded-xl bg-white text-[#237a57] shadow-sm dark:bg-neutral-900 dark:text-emerald-400">
+                  <Store size={17} aria-hidden />
+                </span>
+                <div>
+                  <dd className="font-mono text-[18px] font-semibold leading-none tabular-nums">{restaurantCount}</dd>
+                  <dt className="mt-1 text-[12px] text-neutral-500 dark:text-neutral-400">Restaurants</dt>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 rounded-2xl border border-neutral-200/80 bg-[#faf8f4] px-4 py-3 dark:border-neutral-800 dark:bg-neutral-950">
+                <span className="grid size-9 place-items-center rounded-xl bg-white text-[#237a57] shadow-sm dark:bg-neutral-900 dark:text-emerald-400">
+                  <CalendarDays size={17} aria-hidden />
+                </span>
+                <div>
+                  <dd className="text-[14px] font-semibold leading-none">{memberSince}</dd>
+                  <dt className="mt-1 text-[12px] text-neutral-500 dark:text-neutral-400">Member since</dt>
+                </div>
               </div>
             </dl>
-          </section>
- 
-          <section className={`${rise} rounded-2xl bg-[#e6f0ea] p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg dark:bg-emerald-400/10 dark:hover:shadow-none`} style={{ animationDelay: "160ms" }}>
-            <h3 className="text-[14px] font-bold">Good food. Good neighbors.</h3>
-            <p className="mt-2 text-[11px] text-neutral-600 dark:text-neutral-300">Need a hand with your account? Our local support team is here.</p>
-            <Button variant="light" href="/support" className="mt-3">
-              Contact support ↗
-            </Button>
-          </section>
-        </aside>
- 
-        {/* ---------- right: forms ---------- */}
-        <div className="min-w-0 space-y-6">
-          {/* Personal details */}
-          <form onSubmit={saveProfile} noValidate className={`${panel} ${rise}`} style={{ animationDelay: "120ms" }}>
-            <h2 className={heading}>Personal details</h2>
-            <div className="mt-5 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-              <Input
-                label="First name"
-                name="full_name"
-                className="sm:col-span-2"
-                autoComplete="name"
-                value={users?.first_name}
-                onChange={setField("full_name")}
-                error={shownP.full_name}
-              />
-              <Input
-                label="Last name"
-                name="full_name"
-                className="sm:col-span-2"
-                autoComplete="name"
-                value={users?.last_name}
-                onChange={setField("full_name")}
-                error={shownP.full_name}
-              />
-              <Input
-                label="Email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                value={users?.email}
-                onChange={setField("email")}
-                error={shownP.email}
-              />
-              <Input
-                label="Phone"
-                name="phone"
-                type="tel"
-                autoComplete="tel"
-                value={users?.phone}
-                onChange={setField("phone")}
-                error={shownP.phone}
-              />
-            </div>
-            <div aria-live="polite">
-              {pFlow.done && <Notice kind="ok" title="Details saved" text="Your profile is up to date." />}
-              {pFlow.failed && <Notice kind="error" title="We couldn’t save your details" text="Check your connection and try again." />}
-            </div>
-            <div className="mt-5 flex justify-end">
-              <Button type="submit" disabled={pFlow.saving} className="w-full hover:-translate-y-0.5 active:translate-y-0 sm:w-auto">
-                {pFlow.saving ? "Saving…" : "Save changes"}
-              </Button>
-            </div>
-          </form>
- 
-          {/* Password */}
-          <form onSubmit={savePassword} noValidate className={`${panel} ${rise}`} style={{ animationDelay: "200ms" }}>
-            <h2 className={heading}>Change password</h2>
-            <div className="mt-5 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-              <Input
-                label="Current password"
-                name="current_password"
-                type="password"
-                className="sm:col-span-2"
-                autoComplete="current-password"
-                value={pw.current}
-                onChange={setPwField("current")}
-                error={shownW.current}
-              />
-              <Input
-                label="New password"
-                name="new_password"
-                type="password"
-                autoComplete="new-password"
-                value={pw.next}
-                onChange={setPwField("next")}
-                error={shownW.next}
-              />
-              <Input
-                label="Confirm new password"
-                name="confirm_password"
-                type="password"
-                autoComplete="new-password"
-                value={pw.confirm}
-                onChange={setPwField("confirm")}
-                error={shownW.confirm}
-              />
-            </div>
- 
-            <ul className="mt-4 grid gap-1.5 text-[11px] sm:grid-cols-3">
-              {rules.map((r) => (
-                <li key={r.label} className={`flex items-center gap-1.5 transition-colors duration-300 ${r.ok ? "text-[#237a57] dark:text-emerald-400" : "text-neutral-500 dark:text-neutral-400"}`}>
-                  {r.ok ? <CheckCircle2 size={13} aria-hidden /> : <Circle size={13} aria-hidden />}
-                  {r.label}
-                </li>
-              ))}
-            </ul>
- 
-            <div aria-live="polite">
-              {wFlow.done && <Notice kind="ok" title="Password updated" text="Use your new password next time you sign in." />}
-              {wFlow.failed && (
-                <Notice kind="error" title="We couldn’t update your password" text="Check your current password and try again." />
-              )}
-            </div>
-            <div className="mt-5 flex justify-end">
-              <Button type="submit" disabled={wFlow.saving} className="w-full hover:-translate-y-0.5 active:translate-y-0 sm:w-auto">
-                {wFlow.saving ? "Updating…" : "Update password"}
-              </Button>
-            </div>
-          </form>
- 
-          {/* Notifications */}
-          <section className={`${panel} ${rise}`} style={{ animationDelay: "280ms" }}>
-            <h2 className={heading}>Notifications</h2>
-            <ul className="mt-2 divide-y divide-neutral-100 dark:divide-neutral-800">
-              {prefRows.map((row) => (
-                <li key={row.key} className="-mx-3 flex items-center justify-between gap-4 rounded-xl px-3 py-4 transition-colors duration-200 hover:bg-neutral-50 dark:hover:bg-neutral-800/50">
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-semibold">{row.label}</p>
-                    <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">{row.hint}</p>
+          </div>
+        </section>
+
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+          {/* ---------- main: forms ---------- */}
+          <div className="min-w-0 space-y-6">
+            {/* Personal details */}
+            <form onSubmit={saveProfile} noValidate className={panel}>
+              <div className={body}>
+                <SectionHead icon={UserRound} title="Personal details" text="This is how your name and contact details appear to your team." />
+                <div className="mt-7 grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                  <Input
+                    label="First name"
+                    name="full_name"
+                    className="sm:col-span-1"
+                    autoComplete="name"
+                    value={users?.first_name}
+                    onChange={setField("full_name")}
+                    error={shownP.full_name}
+                  />
+                  <Input
+                    label="Last name"
+                    name="full_name"
+                    className="sm:col-span-1"
+                    autoComplete="name"
+                    value={users?.last_name}
+                    onChange={setField("full_name")}
+                    error={shownP.full_name}
+                  />
+                  <Input
+                    label="Email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    value={users?.email}
+                    onChange={setField("email")}
+                    error={shownP.email}
+                  />
+                  <Input
+                    label="Phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    value={users?.phone}
+                    onChange={setField("phone")}
+                    error={shownP.phone}
+                  />
+                </div>
+                <div aria-live="polite">
+                  {pFlow.done && <Notice kind="ok" title="Details saved" text="Your profile is up to date." />}
+                  {pFlow.failed && <Notice kind="error" title="We couldn’t save your details" text="Check your connection and try again." />}
+                </div>
+              </div>
+              <div className={footerBar}>
+                <p className={footerHint}>Changes apply to your whole account.</p>
+                <Button type="submit" disabled={pFlow.saving} className="w-full sm:w-auto">
+                  {pFlow.saving ? "Saving…" : "Save changes"}
+                </Button>
+              </div>
+            </form>
+
+            {/* Password */}
+            <form onSubmit={savePassword} noValidate className={panel}>
+              <div className={body}>
+                <SectionHead icon={KeyRound} title="Change password" text="Choose a strong password you don’t use on other sites." />
+                <div className="mt-7 grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                  <Input
+                    label="Current password"
+                    name="current_password"
+                    type="password"
+                    className="sm:col-span-2"
+                    autoComplete="current-password"
+                    value={pw.current}
+                    onChange={setPwField("current")}
+                    error={shownW.current}
+                  />
+                  <Input
+                    label="New password"
+                    name="new_password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={pw.next}
+                    onChange={setPwField("next")}
+                    error={shownW.next}
+                  />
+                  <Input
+                    label="Confirm new password"
+                    name="confirm_password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={pw.confirm}
+                    onChange={setPwField("confirm")}
+                    error={shownW.confirm}
+                  />
+                </div>
+
+                {/* strength meter + checklist */}
+                <div className="mt-6 rounded-2xl bg-[#faf8f4] p-4 dark:bg-neutral-950">
+                  <div className="flex gap-1.5" aria-hidden>
+                    {rules.map((r, i) => (
+                      <span
+                        key={i}
+                        className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+                          i < rules.filter((x) => x.ok).length
+                            ? "bg-[#237a57] dark:bg-emerald-400"
+                            : "bg-neutral-200 dark:bg-neutral-800"
+                        }`}
+                      />
+                    ))}
                   </div>
-                  <Switch checked={prefState[row.key]} onChange={() => togglePref(row.key)} label={row.label} />
-                </li>
-              ))}
-            </ul>
-            <div aria-live="polite">
-              {nFlow.done && <Notice kind="ok" title="Preferences saved" />}
-              {nFlow.failed && <Notice kind="error" title="We couldn’t save your preferences" text="Try again in a moment." />}
-            </div>
-            <div className="mt-5 flex justify-end">
-              <Button
-                type="button"
-                disabled={nFlow.saving}
-                className="w-full hover:-translate-y-0.5 active:translate-y-0 sm:w-auto"
-                onClick={() => runFlow(setNFlow, true, () => onSavePrefs?.(prefState))}
-              >
-                {nFlow.saving ? "Saving…" : "Save preferences"}
+                  <ul className="mt-3 grid gap-2 text-[12px] sm:grid-cols-3">
+                    {rules.map((r) => (
+                      <li key={r.label} className={`flex items-center gap-2 transition-colors duration-300 ${r.ok ? "font-medium text-[#237a57] dark:text-emerald-400" : "text-neutral-500 dark:text-neutral-400"}`}>
+                        {r.ok ? <CheckCircle2 size={14} aria-hidden /> : <Circle size={14} aria-hidden />}
+                        {r.label}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div aria-live="polite">
+                  {wFlow.done && <Notice kind="ok" title="Password updated" text="Use your new password next time you sign in." />}
+                  {wFlow.failed && (
+                    <Notice kind="error" title="We couldn’t update your password" text="Check your current password and try again." />
+                  )}
+                </div>
+              </div>
+              <div className={footerBar}>
+                <p className={footerHint}>Use at least 8 characters with a letter and a number.</p>
+                <Button type="submit" disabled={wFlow.saving} className="w-full sm:w-auto">
+                  {wFlow.saving ? "Updating…" : "Update password"}
+                </Button>
+              </div>
+            </form>
+
+            {/* Notifications */}
+            <section className={panel}>
+              <div className={body}>
+                <SectionHead icon={Bell} title="Notifications" text="Pick which updates reach you." />
+                <ul className="mt-5 divide-y divide-neutral-100 dark:divide-neutral-800">
+                  {prefRows.map((row) => (
+                    <li key={row.key} className="-mx-3 flex items-center justify-between gap-4 rounded-xl px-3 py-4 transition-colors duration-200 hover:bg-neutral-50 dark:hover:bg-neutral-800/50">
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-semibold">{row.label}</p>
+                        <p className="mt-0.5 text-[12px] leading-relaxed text-neutral-500 dark:text-neutral-400">{row.hint}</p>
+                      </div>
+                      <Switch checked={prefState[row.key]} onChange={() => togglePref(row.key)} label={row.label} />
+                    </li>
+                  ))}
+                </ul>
+                <div aria-live="polite">
+                  {nFlow.done && <Notice kind="ok" title="Preferences saved" />}
+                  {nFlow.failed && <Notice kind="error" title="We couldn’t save your preferences" text="Try again in a moment." />}
+                </div>
+              </div>
+              <div className={footerBar}>
+                <p className={footerHint}>Turn a switch on or off, then save.</p>
+                <Button
+                  type="button"
+                  disabled={nFlow.saving}
+                  className="w-full sm:w-auto"
+                  onClick={() => runFlow(setNFlow, true, () => onSavePrefs?.(prefState))}
+                >
+                  {nFlow.saving ? "Saving…" : "Save preferences"}
+                </Button>
+              </div>
+            </section>
+          </div>
+
+          {/* ---------- side: support + sign out ---------- */}
+          <aside className="space-y-6 lg:sticky lg:top-6">
+            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#237a57] to-[#164d38] p-6 text-white shadow-lg dark:from-emerald-900 dark:to-neutral-900 dark:shadow-none dark:ring-1 dark:ring-emerald-400/10">
+              <span aria-hidden className="absolute -right-10 -top-12 size-40 rounded-full bg-white/10 blur-2xl" />
+              <span aria-hidden className="absolute -bottom-14 -left-8 size-36 rounded-full bg-[#f2a900]/25 blur-3xl" />
+              <div className="relative">
+                <span className="grid size-11 place-items-center rounded-2xl bg-white/15 backdrop-blur-sm">
+                  <LifeBuoy size={20} aria-hidden />
+                </span>
+                <h3 className="mt-4 text-[17px] font-semibold tracking-tight">Good food. Good neighbors.</h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-white/80">Need a hand with your account? Our local support team is here.</p>
+                <Button variant="light" href="/support" className="mt-4">
+                  Contact support ↗
+                </Button>
+              </div>
+            </section>
+
+            <section className={`${panel} p-5 sm:p-6`}>
+              <div className="flex items-start gap-4">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#fdeee6] text-[#d4472f] dark:bg-[#d4472f]/15 dark:text-[#ff8a73]">
+                  <LogOut size={19} aria-hidden />
+                </span>
+                <div>
+                  <h2 className="text-[16px] font-semibold tracking-tight">Sign out</h2>
+                  <p className="mt-0.5 text-[12px] leading-relaxed text-neutral-500 dark:text-neutral-400">You’ll need to sign in again to manage your restaurants.</p>
+                </div>
+              </div>
+              <Button type="button" variant="outline" disabled={signingOut} onClick={signOut} className="mt-5 w-full">
+                <LogOut size={14} aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}
               </Button>
-            </div>
-          </section>
- 
-          {/* Sign out */}
-          <section className={`${panel} ${rise} flex flex-wrap items-center justify-between gap-4`} style={{ animationDelay: "360ms" }}>
-            <div>
-              <h2 className={heading}>Sign out</h2>
-              <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">You’ll need to sign in again to manage your restaurants.</p>
-            </div>
-            <Button type="button" variant="outline" disabled={signingOut} onClick={signOut} className="w-full sm:w-auto">
-              <LogOut size={14} aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}
-            </Button>
-          </section>
+            </section>
+          </aside>
         </div>
       </div>
     </div>

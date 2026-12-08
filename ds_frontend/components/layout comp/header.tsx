@@ -164,9 +164,8 @@ export default function Header({
                 </svg>
               </span>
               <span className="truncate">
-                Basil <span className="text-neutral-900 dark:text-white">&amp;</span>{" "}
-                Block<span className="text-[#237a57] dark:text-emerald-400">.</span>
-              </span>
+  ASTU <span className="text-neutral-900 dark:text-white">Food</span>
+</span>
             </Link>
           </div>
 
