@@ -15,49 +15,37 @@ type Message = {
   sources?: Source[];
 };
 
+/* ---------- send the question to the backend AI (RAG) ---------- */
+const askAI = async (question: string) => {
+  const formData = new FormData();
+  formData.append("question", question); // backend: request.data["question"]
+  const res = await api.post("/rag/ask/", formData); // <- the api.post call
+  return res.data;
+};
+
 export default function ChatbotPage() {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const addMessage = (m: Message) => setMessages((prev) => [...prev, m]);
+
   async function sendMessage() {
-    if (!question.trim() || loading) return;
+    const q = question.trim();
+    if (!q || loading) return;
 
-    const userQuestion = question.trim();
-
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", content: userQuestion },
-    ]);
-
-    setQuestion("");
-    setLoading(true);
+    addMessage({ role: "user", content: q }); 
+    setQuestion("");                          
+    setLoading(true);                          
 
     try {
-      const response = await api.post("/rag/ask/", {
-        question: userQuestion,
-      });
-
-      const data = response.data;
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: data.answer,
-          sources: data.sources,
-        },
-      ]);
+      const data = await askAI(q);            
+      addMessage({ role: "assistant", content: data.answer, sources: data.sources });
     } catch (error: any) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content:
-            error.response?.data?.error ||
-            "Sorry, I couldn't connect to the AI server.",
-        },
-      ]);
+      addMessage({
+        role: "assistant",
+        content: error.response?.data?.error || "Sorry, I couldn't connect to the AI server.",
+      });
     } finally {
       setLoading(false);
     }
