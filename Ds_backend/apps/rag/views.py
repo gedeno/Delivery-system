@@ -1,4 +1,6 @@
 
+from asgiref.sync import async_to_sync
+
 from rest_framework.decorators import (
     api_view,
     permission_classes,
@@ -7,13 +9,14 @@ from rest_framework.decorators import (
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from .query_service import ask_rag
+from .agent_service import ask_agent
 
 
 @api_view(["POST"])
 @authentication_classes([])
 @permission_classes([AllowAny])
 def rag_ask(request):
+
     question = request.data.get("question", "").strip()
 
     if not question:
@@ -23,8 +26,12 @@ def rag_ask(request):
         )
 
     try:
-        result = ask_rag(question)
-        return Response(result)
+        result = async_to_sync(ask_agent)(question)
+
+        return Response({
+            "answer": result,
+            "sources": []
+        })
 
     except Exception as error:
         return Response(
