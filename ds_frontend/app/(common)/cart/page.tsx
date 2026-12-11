@@ -1,42 +1,20 @@
 "use client";
 
-// Same UI as before. The only logic is item selection (see "selection logic" below).
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, CheckCircle2, Clock, MapPin, Minus, Plus, ShieldCheck, ShoppingBag, Star, Trash2 } from "lucide-react";
 import Input from "@/components/Ui/Input";
 import Button from "@/components/Ui/Button";
 import { CartStyles } from "@/components/Ui/CartCard";
-import type { Cart, CartItem, Menu, Restaurant } from "@/app/lib/types";
 
-/* ---------- mock data ---------- */
+import { RestaurantData } from "@/app/lib/restaurantdata";
+import type { CartItem, Restaurant } from "@/app/lib/types";
+import CartData from "@/app/lib/CartData";
 
 const BASE_DELIVERY_FEE = 2.3;
 const DELIVERY_PER_ITEM = 0.75;
 const SERVICE_FEE = 0.97;
 const ETA = "20–30 min";
-
-const cart: Cart = { id: 1, user: 1 };
-const rest = (id: number, Res_name: string, address: string, rating: string): Restaurant => ({
-  id, Res_name, address, rating, image: "", description: "", phone: "", email: "",
-  opening_time: "08:00", closing_time: "22:00", cuisine_type: "", map_logitude: 0, map_latiude: 0,
-});
-const R = [rest(1, "Mama's Kitchen", "Bole Road", "4.8"), rest(2, "Habesha Grill", "Piassa", "4.6"), rest(3, "Green Bowl", "Kazanchis", "4.5")];
-
-const line = (id: number, r: Restaurant, Item_name: string, price: number, quantity: number, description: string, is_available = true): CartItem => ({
-  id, cart, quantity,
-  menu_item: { id, Item_name, price, description, image: "", Category: "Main", is_available, incart: true, restaurants: r } as Menu,
-});
-const ITEMS: CartItem[] = [
-  line(1, R[0], "Doro Wat", 12, 1, "Slow-cooked chicken stew with boiled egg and injera."),
-  line(2, R[0], "Shiro Tegabino", 8.5, 2, "Creamy chickpea stew served bubbling hot."),
-  line(3, R[1], "Kitfo", 14, 1, "Minced beef seasoned with mitmita and niter kibbeh."),
-  line(4, R[1], "Tibs", 11.5, 1, "Sautéed beef cubes with onion and rosemary."),
-  line(5, R[2], "Quinoa Salad", 9, 1, "Fresh greens, quinoa and lemon dressing."),
-  line(6, R[2], "Avocado Smoothie", 5, 2, "Thick, cold and sweet.", false),
-];
-
-/* ---------- helpers & styles ---------- */
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
@@ -47,8 +25,6 @@ const panel =
 const tile =
   "flex-1 sm:flex-none rounded-2xl bg-white/10 px-4 py-3 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white/20 dark:bg-white/5 dark:ring-1 dark:ring-white/10 dark:hover:bg-white/10";
 const checkbox = "size-6 shrink-0 cursor-pointer accent-[#237a57] transition-transform hover:scale-110 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#237a57] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 sm:size-5 dark:accent-emerald-400 dark:focus-visible:outline-emerald-400";
-
-/* ---------- UI blocks ---------- */
 
 const Pic = ({ letter, box, letterCls }: { letter: string; box: string; letterCls: string }) => (
   <div className={`relative overflow-hidden ${box}`}>
@@ -97,7 +73,6 @@ const SkeletonRow = () => (
   </div>
 );
 
-/** Loading state: Suspense fallback or app/(common)/cart/loading.tsx */
 export function CartLoading() {
   return (
     <div className="min-h-screen bg-[#faf8f4] text-[#1b2b24] dark:bg-neutral-950 dark:text-white">
@@ -110,7 +85,6 @@ export function CartLoading() {
   );
 }
 
-/** Empty cart (static) */
 export function EmptyCartUI() {
   return (
     <section className="cart-in mx-auto mt-8 max-w-md rounded-3xl border border-dashed border-neutral-300 bg-white px-6 py-14 text-center transition-colors hover:border-[#237a57]/50 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:border-emerald-400/50">
@@ -126,7 +100,6 @@ export function EmptyCartUI() {
   );
 }
 
-/** Order placed screen (static) */
 export function OrderPlacedUI() {
   return (
     <div className="min-h-screen w-full bg-[#faf8f4] px-4 py-10 text-[#1b2b24] transition-colors sm:px-8 dark:bg-neutral-950 dark:text-white">
@@ -161,7 +134,6 @@ export function OrderPlacedUI() {
   );
 }
 
-/** One cart row with a checkbox */
 function ItemRow({ item, selected, onToggle, index }: { item: CartItem; selected: boolean; onToggle: () => void; index: number }) {
   const m = item.menu_item;
   const live = isLive(item);
@@ -202,37 +174,56 @@ function ItemRow({ item, selected, onToggle, index }: { item: CartItem; selected
   );
 }
 
-/* ---------- page ---------- */
-
 export default function CartPageUI() {
-  /* ===== selection logic ===== */
-  const [selected, setSelected] = useState<number[]>([]); // ids of ticked cart items
+  const cartData = CartData();
+  const restaurantData = RestaurantData();
+  const [selected, setSelected] = useState<number[]>([]);
 
-  const chosen = ITEMS.filter((i) => selected.includes(i.id));
-  const kitchen = chosen[0]?.menu_item.restaurants; // restaurant being ordered from
+  if (cartData == null || restaurantData == null) return <CartLoading />;
 
-  // tick / untick one item (ticking an item from another restaurant starts a new selection)
+  const cartItems = cartData as CartItem[];
+  const restaurants = (restaurantData as Restaurant[]).filter((r) =>
+    cartItems.some((i) => i.menu_item.restaurants.id === r.id)
+  );
+
+  if (cartItems.length === 0) {
+    return (
+      <div className="min-h-screen bg-[#faf8f4] text-[#1b2b24] dark:bg-neutral-950 dark:text-white">
+        <CartStyles />
+        <div className="mx-auto max-w-full px-4 pb-32 pt-6 sm:px-8 lg:px-12 lg:pb-16">
+          <Hero />
+          <EmptyCartUI />
+        </div>
+      </div>
+    );
+  }
+
+  const chosen = cartItems.filter((i) => selected.includes(i.id));
+  const kitchen = chosen[0]?.menu_item.restaurants;
+
   const toggleItem = (item: CartItem) => {
-    if (!isLive(item)) return;
-    if (kitchen && kitchen.id !== item.menu_item.restaurants.id) return setSelected([item.id]);
-    setSelected((cur) => (cur.includes(item.id) ? cur.filter((x) => x !== item.id) : [...cur, item.id]));
+    if (selected.includes(item.id)) {
+      setSelected(selected.filter((id) => id !== item.id));
+    } else if (kitchen && kitchen.id !== item.menu_item.restaurants.id) {
+      setSelected([item.id]);
+    } else {
+      setSelected([...selected, item.id]);
+    }
   };
 
-  // tick / untick every available item of one restaurant
   const toggleKitchen = (items: CartItem[]) => {
     const ids = items.filter(isLive).map((i) => i.id);
-    setSelected((cur) => (ids.every((id) => cur.includes(id)) ? [] : ids));
+    const allPicked = ids.every((id) => selected.includes(id));
+    setSelected(allPicked ? [] : ids);
   };
 
-  // totals for the ticked items
   const count = chosen.reduce((s, i) => s + i.quantity, 0);
   const subtotal = chosen.reduce((s, i) => s + i.menu_item.price * i.quantity, 0);
   const delivery = count ? BASE_DELIVERY_FEE + count * DELIVERY_PER_ITEM : 0;
   const service = count ? SERVICE_FEE : 0;
   const total = subtotal + delivery + service;
   const itemWord = count === 1 ? "item" : "items";
-  const cartQty = ITEMS.reduce((s, i) => s + i.quantity, 0);
-  /* ===== end selection logic ===== */
+  const cartQty = cartItems.reduce((s, i) => s + i.quantity, 0);
 
   return (
     <div className="min-h-screen bg-[#faf8f4] text-[#1b2b24] transition-colors [-webkit-tap-highlight-color:transparent] dark:bg-neutral-950 dark:text-white">
@@ -242,12 +233,11 @@ export default function CartPageUI() {
         <Hero stats={[[String(cartQty), "items"], [money(subtotal), "selected"]]} />
 
         <form id="cart-form" noValidate className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_380px]">
-          {/* left: one section per restaurant */}
           <div className="min-w-0 space-y-6">
             <p className="text-[12px] text-neutral-500 dark:text-neutral-400">Tick the dishes you want. You order from one kitchen at a time.</p>
 
-            {R.map((r) => {
-              const items = ITEMS.filter((i) => i.menu_item.restaurants.id === r.id);
+            {restaurants.map((r) => {
+              const items = cartItems.filter((i) => i.menu_item.restaurants.id === r.id);
               const liveIds = items.filter(isLive).map((i) => i.id);
               const picked = liveIds.filter((id) => selected.includes(id)).length;
               const all = liveIds.length > 0 && picked === liveIds.length;
@@ -287,7 +277,6 @@ export default function CartPageUI() {
             </Link>
           </div>
 
-          {/* right: summary of the selected kitchen */}
           <aside className="space-y-4 lg:sticky lg:top-[106px]">
             <section className={panel} aria-label="Order summary">
               <h2 className="text-[15px] font-bold">Order summary</h2>
@@ -338,7 +327,6 @@ export default function CartPageUI() {
         </form>
       </div>
 
-      {/* mobile checkout bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden dark:border-neutral-800 dark:bg-neutral-950/90">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
           <div>
