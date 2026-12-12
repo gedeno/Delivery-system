@@ -38,14 +38,14 @@ agent = FunctionAgent(
 conversation_contexts = {}
 
 
-async def ask_agent(question: str, conversation_id: str):
+def ask_agent(question: str, conversation_id: str):
 
     if conversation_id not in conversation_contexts:
         conversation_contexts[conversation_id] = Context(agent)
 
     context = conversation_contexts[conversation_id]
 
-    response = await agent.run(
+    response = agent.run_sync(
         user_msg=question,
         ctx=context,
     )

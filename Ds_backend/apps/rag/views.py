@@ -1,5 +1,6 @@
 
 import uuid
+import traceback
 
 from asgiref.sync import async_to_sync
 
@@ -46,6 +47,10 @@ def rag_ask(request):
         })
 
     except Exception as error:
+
+        # Print the complete error in the Django terminal
+        traceback.print_exc()
+
         return Response(
             {"error": str(error)},
             status=500
