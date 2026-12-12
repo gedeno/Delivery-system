@@ -2,8 +2,6 @@
 import uuid
 import traceback
 
-from asgiref.sync import async_to_sync
-
 from rest_framework.decorators import (
     api_view,
     permission_classes,
@@ -21,7 +19,6 @@ from .agent_service import ask_agent
 def rag_ask(request):
 
     question = request.data.get("question", "").strip()
-
     conversation_id = request.data.get("conversation_id")
 
     if not question:
@@ -30,12 +27,11 @@ def rag_ask(request):
             status=400
         )
 
-    # Create a new conversation ID if one was not provided
     if not conversation_id:
         conversation_id = str(uuid.uuid4())
 
     try:
-        result = async_to_sync(ask_agent)(
+        result = ask_agent(
             question,
             conversation_id
         )
@@ -47,8 +43,6 @@ def rag_ask(request):
         })
 
     except Exception as error:
-
-        # Print the complete error in the Django terminal
         traceback.print_exc()
 
         return Response(

@@ -27,7 +27,6 @@ type Message = {
   sources?: Source[];
 };
 
-/* ---------- Send question to backend AI ---------- */
 const askAI = async (
   question: string,
   conversationId: string | null
@@ -50,14 +49,12 @@ export default function ChatbotPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Conversation memory ID
   const [conversationId, setConversationId] = useState<string | null>(null);
 
   const addMessage = (m: Message) => {
     setMessages((prev) => [...prev, m]);
   };
 
-  /* ---------- Send message ---------- */
   async function sendMessage() {
     const q = question.trim();
 
@@ -74,7 +71,6 @@ export default function ChatbotPage() {
     try {
       const data = await askAI(q, conversationId);
 
-      // Save conversation ID returned by backend
       setConversationId(data.conversation_id);
 
       addMessage({
