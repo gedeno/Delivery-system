@@ -5,11 +5,7 @@ from apps.restaurants.models import Menu_item
 
 
 def search_menu(item_name: str) -> str:
-    """
-    Search available menu items by food name.
-    Return restaurant names, food names, and prices.
-    """
-
+    
     items = Menu_item.objects.filter(
         Item_name__icontains=item_name,
         is_available=True
