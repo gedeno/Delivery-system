@@ -15,9 +15,7 @@ export default function Loginpage({}: Props) {
     
   return (
     <div className='flex flex-col gap-50'>
-        <Publicheader/>
-        <Loginform/>
-        <PublickFooter/>
+        
     </div>
 
   )
