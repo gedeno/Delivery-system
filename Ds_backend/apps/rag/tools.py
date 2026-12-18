@@ -1,17 +1,23 @@
 
+from django.db import models
+
 from llama_index.core.tools import FunctionTool
 
 from apps.restaurants.models import Menu_item
 from apps.rag.llama_service import create_rag_index
 
 
-# 1. Search available menu items directly from the database
-def search_menu(item_name: str) -> str:
+# 1. Search available menu items by food name or restaurant name
+def search_menu(search_term: str) -> str:
 
     items = Menu_item.objects.filter(
-        Item_name__icontains=item_name,
         is_available=True
     ).select_related("restaurant")
+
+    items = items.filter(
+        models.Q(Item_name__icontains=search_term) |
+        models.Q(restaurant__Res_name__icontains=search_term)
+    )
 
     if not items.exists():
         return "No available menu items found."
@@ -32,8 +38,9 @@ search_menu_tool = FunctionTool.from_defaults(
     fn=search_menu,
     name="search_menu",
     description=(
-        "Search available restaurant menu items by food name. "
-        "Return restaurant names and prices."
+        "Search available menu items by food name or restaurant name. "
+        "Use this tool to find food prices or all available foods "
+        "offered by a particular restaurant."
     )
 )
 

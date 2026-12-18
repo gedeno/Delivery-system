@@ -8,13 +8,10 @@ from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from apps.rag.models import Document
 
 
-# Load the local embedding model
 embedding_model = HuggingFaceEmbedding(
     model_name="sentence-transformers/all-MiniLM-L6-v2"
 )
 
-
-# Create and cache the RAG index
 @lru_cache(maxsize=1)
 def create_rag_index():
 

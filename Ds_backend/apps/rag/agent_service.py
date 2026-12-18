@@ -12,14 +12,12 @@ from apps.rag.tools import (
 )
 
 
-# 1. Create the local LLM
 llm = Ollama(
     model="qwen2.5:3b",
     request_timeout=120,
 )
 
 
-# 2. Create the AI Agent
 agent = FunctionAgent(
     tools=[
         search_menu_tool,
@@ -42,11 +40,9 @@ agent = FunctionAgent(
 )
 
 
-# 3. Store conversation memories
 conversation_memories = {}
 
 
-# 4. Create one persistent event loop
 event_loop = asyncio.new_event_loop()
 
 loop_ready = threading.Event()
@@ -70,7 +66,6 @@ loop_thread.start()
 loop_ready.wait()
 
 
-# 5. Run the AI Agent with conversation memory
 async def run_agent(question: str, conversation_id: str):
 
     print("Conversation ID:", conversation_id)
@@ -100,7 +95,6 @@ async def run_agent(question: str, conversation_id: str):
     return str(response)
 
 
-# 6. Synchronous function called by Django
 def ask_agent(question: str, conversation_id: str):
 
     future = asyncio.run_coroutine_threadsafe(
