@@ -1,14 +1,14 @@
 "use client";
 // app/dashboard/delivery/orders/page.tsx
 import Input from "@/components/Ui/Input";
-import Orderfetch from "@/app/lib/orders";
+import { DeliveryOrderfetch } from "@/app/lib/orders";
 import DriverOrderCard from "@/components/deliverycomp/delivery_order";
 
 const rise = "animate-[fadeUp_.6s_ease-out_backwards] motion-reduce:animate-none";
 const tabs = [["Available", 3], ["Active", 1], ["Completed", 12]];
 
 export default function DriverOrdersPage() {
-  const orders = Orderfetch() || [];
+  const orders = DeliveryOrderfetch() || [];
 
   return (
     <div className="min-h-screen w-full bg-[#faf8f4] px-4 py-6 text-[#1b2b24] transition-colors sm:px-8 lg:px-10 dark:bg-neutral-950 dark:text-white">

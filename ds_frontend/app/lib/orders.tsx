@@ -55,3 +55,19 @@ export  function AdminOrderfetch (){
     },[])
     return orders
 }
+
+
+export  function DeliveryOrderfetch (){
+    const [orders, setorders] = useState<Orders[]|null>([])
+    useEffect(()=>{
+        api.get('orders/deliveryorderfetch/')
+        .then((res)=>{
+            setorders(res.data)
+            console.log(res.data)
+        }).catch((error)=>{
+            console.log(error)
+        })
+        
+    },[])
+    return orders
+}

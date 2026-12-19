@@ -84,7 +84,7 @@ export default function DriverOrderCard({ o }: { o: Orders }) {
 
       {/* actions */}
       <div className="mt-4 flex gap-2">
-        <Button className="flex-1">Accept</Button>
+        
         <Button variant="outline" href={`/dashboard/delivery/orders/${o.id}`} className="flex-1">Details</Button>
       </div>
     </article>
