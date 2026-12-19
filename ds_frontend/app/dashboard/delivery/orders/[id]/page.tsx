@@ -1,3 +1,4 @@
+"use client"
 // app/dashboard/driver/orders/[id]/page.tsx
 import Button from "@/components/Ui/Button";
 

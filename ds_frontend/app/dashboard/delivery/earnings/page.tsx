@@ -1,3 +1,4 @@
+"use client"
 // app/dashboard/driver/earnings/page.tsx
 import Orderfetch from "@/app/lib/orders";
 import Input from "@/components/Ui/Input";

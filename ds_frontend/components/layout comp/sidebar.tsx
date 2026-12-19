@@ -148,7 +148,7 @@ const activeHref = [...navItems] // copy, so the menu order isn't changed
       >
         <div className="flex items-center justify-between">
           <p className="px-2 py-3 text-[20px] font-bold tracking-tight text-[#297451] dark:text-emerald-400">
-            Basil &amp; Block.
+            ASTU Food.
           </p>
           <button
             ref={closeRef}
