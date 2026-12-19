@@ -1,7 +1,7 @@
 "use client";
 // app/dashboard/delivery/orders/[id]/page.tsx
 // Self-contained demo: mock data + a working status button. Needs only lucide-react and your Button.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Clock, MapPin, Phone, Undo2 } from "lucide-react";
 import Button from "@/components/Ui/Button";
 
@@ -24,6 +24,8 @@ const order = {
 const STEPS = ["Placed", "Confirmed", "Preparing", "On the way", "Delivered"];
 const ACTIONS = ["Confirm order", "Start preparing", "Mark as picked up", "Mark as delivered"]; // label for each step
 const START_TIMES: (string | null)[] = ["12:10 PM", "12:14 PM", "12:22 PM", "12:32 PM", null];
+const ROUTE = "M50 150 C 130 150, 140 50, 220 70 S 330 60, 350 40"; // same path the scooter follows
+const PROGRESS = [0, 0.15, 0.3, 0.65, 1]; // how far along the route for each status step
 const emoji: Record<string, string> = { Pizza: "🍕", Sides: "🥖", Drinks: "🥤", Dessert: "🍫" };
 
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -40,6 +42,39 @@ export default function DriverOrderDetailPage() {
   const [current, setCurrent] = useState(3); // 0 Placed · 1 Confirmed · 2 Preparing · 3 On the way · 4 Delivered
   const [times, setTimes] = useState(START_TIMES);
   const [toast, setToast] = useState("");
+
+  /* scooter follows the route line whenever the status changes */
+  const routeRef = useRef<SVGPathElement>(null);
+  const doneRef = useRef<SVGPathElement>(null);
+  const scooterRef = useRef<HTMLSpanElement>(null);
+  const at = useRef(PROGRESS[3]);
+
+  useEffect(() => {
+    const path = routeRef.current;
+    const done = doneRef.current;
+    const scooter = scooterRef.current;
+    if (!path || !done || !scooter) return;
+    const len = path.getTotalLength();
+    const from = at.current;
+    const to = PROGRESS[current];
+    const dur = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1600;
+    const t0 = performance.now();
+    let raf = 0;
+
+    const tick = (now: number) => {
+      const k = dur ? Math.min((now - t0) / dur, 1) : 1;
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // ease in-out
+      const p = from + (to - from) * e;
+      const pt = path.getPointAtLength(p * len);
+      scooter.style.left = `${(pt.x / 400) * 100}%`;
+      scooter.style.top = `${(pt.y / 200) * 100}%`;
+      done.style.strokeDashoffset = String(1 - p); // fills the traveled part of the line
+      at.current = p;
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [current]);
 
   const say = (msg: string) => {
     setToast(msg);
@@ -119,18 +154,23 @@ export default function DriverOrderDetailPage() {
             </ol>
           </section>
 
-          {/* route preview */}
+          {/* route preview: the scooter follows the line as the status changes */}
           <section className={`${panel} ${rise} relative h-64 overflow-hidden !p-0`} style={{ animationDelay: "160ms" }}>
             <div className="absolute inset-0 bg-[#e3f1ea] [background-image:linear-gradient(rgba(35,122,87,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(35,122,87,.08)_1px,transparent_1px)] [background-size:28px_28px] dark:bg-neutral-900" />
             <svg viewBox="0 0 400 200" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
-              <path d="M50 150 C 130 150, 140 50, 220 70 S 330 60, 350 40" fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray="6 6" className="animate-[dash_1s_linear_infinite] stroke-[#237a57] motion-reduce:animate-none dark:stroke-emerald-400" />
+              <path ref={routeRef} d={ROUTE} fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray="6 6" className="animate-[dash_1s_linear_infinite] stroke-[#237a57]/40 motion-reduce:animate-none dark:stroke-emerald-400/40" />
+              <path ref={doneRef} d={ROUTE} fill="none" pathLength={1} strokeWidth="4" strokeLinecap="round" strokeDasharray="1" strokeDashoffset="1" className="stroke-[#237a57] dark:stroke-emerald-400" />
             </svg>
-            <span className="absolute bottom-[22%] left-[11%] flex h-4 w-4 items-center justify-center rounded-full bg-white ring-4 ring-[#237a57]/30 dark:bg-neutral-900"><span className="h-2 w-2 rounded-full bg-[#237a57] dark:bg-emerald-400" /></span>
-            <span className="absolute right-[10%] top-[16%] animate-[float_2s_ease-in-out_infinite] text-[26px] motion-reduce:animate-none">📍</span>
-            <span className="absolute left-[48%] top-[32%] flex h-9 w-9 items-center justify-center rounded-full bg-[#d4472f] text-[16px] shadow-lg dark:bg-[#ff8a73]">
-              <span className="absolute h-full w-full animate-ping rounded-full bg-[#d4472f]/40 motion-reduce:animate-none" />🛵
+            {/* start (restaurant) */}
+            <span className="absolute left-[12.5%] top-[75%] flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white ring-4 ring-[#237a57]/30 dark:bg-neutral-900"><span className="size-2 rounded-full bg-[#237a57] dark:bg-emerald-400" /></span>
+            {/* end (customer) */}
+            <span className="absolute left-[87.5%] top-[20%] -translate-x-1/2 -translate-y-full animate-[float_2s_ease-in-out_infinite] text-[26px] motion-reduce:animate-none">📍</span>
+            {/* scooter */}
+            <span ref={scooterRef} style={{ left: "50%", top: "35%" }} className="absolute z-10 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#d4472f] text-[18px] shadow-lg dark:bg-[#ff8a73]">
+              <span className="absolute size-full animate-ping rounded-full bg-[#d4472f]/40 motion-reduce:animate-none" />
+              <span className={delivered ? "" : "animate-[float_.7s_ease-in-out_infinite] motion-reduce:animate-none"}>🛵</span>
             </span>
-            <p className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm backdrop-blur dark:bg-neutral-800/90">Live map goes here</p>
+            <p className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm backdrop-blur dark:bg-neutral-800/90">{STEPS[current]}</p>
           </section>
 
           {/* pickup / drop-off */}
