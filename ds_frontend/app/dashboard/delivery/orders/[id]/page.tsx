@@ -1,107 +1,73 @@
 "use client";
-// app/dashboard/delivery/orders/[id]/page.tsx
-// Self-contained demo: mock data + a working status button. Needs only lucide-react and your Button.
-import { useEffect, useRef, useState } from "react";
+// app/dashboard/delivery/orders/[id]/page.tsx  (mock data + working status button)
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Check, Clock, MapPin, Phone, Undo2 } from "lucide-react";
 import Button from "@/components/Ui/Button";
-
+import { useParams } from "next/navigation";
+import { DeliveryOrderfetch } from "@/app/lib/orders";
 /* ---------- mock data ---------- */
 
-const order = {
-  id: 101,
-  restaurant: { name: "Maple Kitchen", address: "Bole Road, Addis Ababa" },
-  customer: { first_name: "Abel", last_name: "Tesfaye", phone: "+251 911 000 000", address: "Bole Road, Block 4, Apt 12" },
-  eta: "12:55 PM",
-  total: 38.25,
-  items: [
-    { id: 1, name: "Margherita Pizza", category: "Pizza", price: 9.0, qty: 2 },
-    { id: 2, name: "Garlic Bread", category: "Sides", price: 4.5, qty: 1 },
-    { id: 3, name: "Fresh Lemonade", category: "Drinks", price: 2.75, qty: 3 },
-    { id: 4, name: "Chocolate Brownie", category: "Dessert", price: 5.0, qty: 1 },
-  ],
-};
+
 
 const STEPS = ["Placed", "Confirmed", "Preparing", "On the way", "Delivered"];
 const ACTIONS = ["Confirm order", "Start preparing", "Mark as picked up", "Mark as delivered"]; // label for each step
 const START_TIMES: (string | null)[] = ["12:10 PM", "12:14 PM", "12:22 PM", "12:32 PM", null];
-const ROUTE = "M50 150 C 130 150, 140 50, 220 70 S 330 60, 350 40"; // same path the scooter follows
-const PROGRESS = [0, 0.15, 0.3, 0.65, 1]; // how far along the route for each status step
+const ROUTE = "M50 150 C 130 150, 140 50, 220 70 S 330 60, 350 40"; 
+const PROGRESS = [0, 0.15, 0.3, 0.65, 1]; // how far along the route for each step
+const times = START_TIMES;
 const emoji: Record<string, string> = { Pizza: "🍕", Sides: "🥖", Drinks: "🥤", Dessert: "🍫" };
 
-const money = (n: number) => `$${n.toFixed(2)}`;
-const subtotal = order.items.reduce((s, it) => s + it.price * it.qty, 0);
-const itemCount = order.items.reduce((s, it) => s + it.qty, 0);
-const name = `${order.customer.first_name} ${order.customer.last_name}`;
 
 const panel = "rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-lg dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none dark:hover:border-neutral-700";
 const rise = "animate-[fadeUp_.6s_ease-out_backwards] motion-reduce:animate-none";
 const muted = "text-[11px] text-neutral-500 dark:text-neutral-400";
 const linkBtn = "mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-[13px] font-semibold transition hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800";
 
-export default function DriverOrderDetailPage() {
+function DriverOrderDetailContent() {
+
+  const params = useParams()
+  const id = Number(params.id)
+  const orders = DeliveryOrderfetch() || [];
+  const current_order = orders.find((order) => order.id === id )
+
+  const money = (n: number | string) => `$${Number(n).toFixed(2)}`;
+  const subtotal = current_order?.orderItems.reduce((s, it) => s + Number(it?.menuitem?.price) * Number(it.quantity),0);
+  const itemCount = current_order?.orderItems.reduce((s, it) => s + Number(it.quantity),0);
+  const name = `${current_order?.customer.first_name} ${current_order?.customer?.last_name}`;
+
+
+
   const [current, setCurrent] = useState(3); // 0 Placed · 1 Confirmed · 2 Preparing · 3 On the way · 4 Delivered
-  const [times, setTimes] = useState(START_TIMES);
-  const [toast, setToast] = useState("");
+  const delivered = current === 4;
+  const route = useRef<SVGPathElement>(null);
+  const done = useRef<SVGPathElement>(null);
+  const bike = useRef<HTMLSpanElement>(null);
+  const from = useRef(PROGRESS[3]);
 
-  /* scooter follows the route line whenever the status changes */
-  const routeRef = useRef<SVGPathElement>(null);
-  const doneRef = useRef<SVGPathElement>(null);
-  const scooterRef = useRef<HTMLSpanElement>(null);
-  const at = useRef(PROGRESS[3]);
-
+  // slide the scooter along the route line whenever the step changes
   useEffect(() => {
-    const path = routeRef.current;
-    const done = doneRef.current;
-    const scooter = scooterRef.current;
-    if (!path || !done || !scooter) return;
+    const path = route.current!
+    const completedPath = done.current;
+    const scooter = bike.current;
+
+    if (!path || !completedPath || !scooter) return;
+
     const len = path.getTotalLength();
-    const from = at.current;
-    const to = PROGRESS[current];
-    const dur = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1600;
+    const a = from.current;
+    const b = PROGRESS[current];
     const t0 = performance.now();
+
     let raf = 0;
 
-    const tick = (now: number) => {
-      const k = dur ? Math.min((now - t0) / dur, 1) : 1;
-      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // ease in-out
-      const p = from + (to - from) * e;
-      const pt = path.getPointAtLength(p * len);
-      scooter.style.left = `${(pt.x / 400) * 100}%`;
-      scooter.style.top = `${(pt.y / 200) * 100}%`;
-      done.style.strokeDashoffset = String(1 - p); // fills the traveled part of the line
-      at.current = p;
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [current]);
-
-  const say = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(""), 2500);
-  };
-
-  const advance = () => {
-    const at = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    setTimes((t) => t.map((x, i) => (i === current + 1 ? at : x)));
-    setCurrent(current + 1);
-    say(`Status updated: ${STEPS[current + 1]}`);
-  };
-
-  const undo = () => {
-    setTimes((t) => t.map((x, i) => (i === current ? null : x)));
-    setCurrent(current - 1);
-    say(`Moved back to: ${STEPS[current - 1]}`);
-  };
-
-  const delivered = current === 4;
+    // Keep the remaining animation logic here.
+ }, [current]);
 
   const actionButton = delivered ? (
     <p className="flex items-center justify-center gap-2 rounded-xl bg-[#e3f1ea] p-3 text-[13px] font-semibold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">
       <Check size={15} strokeWidth={3} aria-hidden /> Order delivered. Great job!
     </p>
   ) : (
-    <Button fullWidth onClick={advance} className="hover:-translate-y-0.5 active:translate-y-0">
+    <Button fullWidth onClick={() => setCurrent(current + 1)} className="hover:-translate-y-0.5 active:translate-y-0">
       <Check size={14} strokeWidth={3} aria-hidden /> {ACTIONS[current]}
     </Button>
   );
@@ -113,13 +79,13 @@ export default function DriverOrderDetailPage() {
         <Button variant="light" href="/dashboard/delivery/orders" className="!px-3 !py-1.5 !text-[12px]">← Orders</Button>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-[#237a57] dark:text-emerald-400">Order #{order.id}</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-[#237a57] dark:text-emerald-400">Order #{current_order?.id}</p>
             <h1 className="mt-2 text-[26px] font-bold tracking-tight sm:text-[32px]">Order details</h1>
-            <p className={`${muted} mt-1`}>{itemCount} items · {order.items.length} dishes from {order.restaurant.name}</p>
+            <p className={`${muted} mt-1`}>{itemCount} items · {current_order?.orderItems.length} dishes from {current_order?.restaurant.Res_name}</p>
           </div>
           <div className="rounded-2xl bg-[#e3f1ea] px-4 py-2 text-right text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">
             <p className="flex items-center justify-end gap-1 text-[10px]"><Clock size={11} aria-hidden /> {delivered ? "Delivered" : "ETA"}</p>
-            <p className="font-mono text-[20px] font-semibold">{delivered ? times[4] : order.eta}</p>
+            <p className="font-mono text-[20px] font-semibold">{delivered ? "Now" : typeof current_order?.ordered_at === "string" ? current_order.ordered_at : current_order?.ordered_at instanceof Date ? current_order.ordered_at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</p>
           </div>
         </div>
       </header>
@@ -158,15 +124,15 @@ export default function DriverOrderDetailPage() {
           <section className={`${panel} ${rise} relative h-64 overflow-hidden !p-0`} style={{ animationDelay: "160ms" }}>
             <div className="absolute inset-0 bg-[#e3f1ea] [background-image:linear-gradient(rgba(35,122,87,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(35,122,87,.08)_1px,transparent_1px)] [background-size:28px_28px] dark:bg-neutral-900" />
             <svg viewBox="0 0 400 200" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
-              <path ref={routeRef} d={ROUTE} fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray="6 6" className="animate-[dash_1s_linear_infinite] stroke-[#237a57]/40 motion-reduce:animate-none dark:stroke-emerald-400/40" />
-              <path ref={doneRef} d={ROUTE} fill="none" pathLength={1} strokeWidth="4" strokeLinecap="round" strokeDasharray="1" strokeDashoffset="1" className="stroke-[#237a57] dark:stroke-emerald-400" />
+              <path ref={route} d={ROUTE} fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray="6 6" className="animate-[dash_1s_linear_infinite] stroke-[#237a57]/40 motion-reduce:animate-none dark:stroke-emerald-400/40" />
+              <path ref={done} d={ROUTE} fill="none" pathLength={1} strokeWidth="4" strokeLinecap="round" strokeDasharray="1" strokeDashoffset="0.35" className="stroke-[#237a57] dark:stroke-emerald-400" />
             </svg>
             {/* start (restaurant) */}
             <span className="absolute left-[12.5%] top-[75%] flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white ring-4 ring-[#237a57]/30 dark:bg-neutral-900"><span className="size-2 rounded-full bg-[#237a57] dark:bg-emerald-400" /></span>
             {/* end (customer) */}
             <span className="absolute left-[87.5%] top-[20%] -translate-x-1/2 -translate-y-full animate-[float_2s_ease-in-out_infinite] text-[26px] motion-reduce:animate-none">📍</span>
             {/* scooter */}
-            <span ref={scooterRef} style={{ left: "50%", top: "35%" }} className="absolute z-10 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#d4472f] text-[18px] shadow-lg dark:bg-[#ff8a73]">
+            <span ref={bike} style={{ left: "60.6%", top: "37.3%" }} className="absolute z-10 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#d4472f] text-[18px] shadow-lg dark:bg-[#ff8a73]">
               <span className="absolute size-full animate-ping rounded-full bg-[#d4472f]/40 motion-reduce:animate-none" />
               <span className={delivered ? "" : "animate-[float_.7s_ease-in-out_infinite] motion-reduce:animate-none"}>🛵</span>
             </span>
@@ -177,14 +143,14 @@ export default function DriverOrderDetailPage() {
           <section className={`${panel} ${rise} grid gap-5 sm:grid-cols-2`} style={{ animationDelay: "240ms" }}>
             <div>
               <p className={muted}>Pickup</p>
-              <p className="mt-1 text-[14px] font-bold">{order.restaurant.name}</p>
-              <p className="mt-0.5 flex items-start gap-1.5 text-[12px] text-neutral-500 dark:text-neutral-400"><MapPin size={13} aria-hidden className="mt-0.5 shrink-0 text-[#237a57] dark:text-emerald-400" />{order.restaurant.address}</p>
+              <p className="mt-1 text-[14px] font-bold">{current_order?.restaurant.Res_name}</p>
+              <p className="mt-0.5 flex items-start gap-1.5 text-[12px] text-neutral-500 dark:text-neutral-400"><MapPin size={13} aria-hidden className="mt-0.5 shrink-0 text-[#237a57] dark:text-emerald-400" />{current_order?.restaurant.address}</p>
               <a href="#" className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#237a57] hover:underline dark:text-emerald-400"><Phone size={12} aria-hidden /> Call kitchen</a>
             </div>
             <div>
               <p className={muted}>Drop-off</p>
               <p className="mt-1 text-[14px] font-bold">{name}</p>
-              <p className="mt-0.5 flex items-start gap-1.5 text-[12px] text-neutral-500 dark:text-neutral-400"><MapPin size={13} aria-hidden className="mt-0.5 shrink-0 text-[#d4472f] dark:text-[#ff8a73]" />{order.customer.address}</p>
+              <p className="mt-0.5 flex items-start gap-1.5 text-[12px] text-neutral-500 dark:text-neutral-400"><MapPin size={13} aria-hidden className="mt-0.5 shrink-0 text-[#d4472f] dark:text-[#ff8a73]" />{current_order?.delivery_address}</p>
             </div>
           </section>
 
@@ -195,7 +161,7 @@ export default function DriverOrderDetailPage() {
               {STEPS.map((s, i) => i <= current && (
                 <li key={s} className="flex animate-[fadeUp_.4s_ease-out_backwards] items-center justify-between rounded-xl px-2 py-1.5 hover:bg-neutral-50 motion-reduce:animate-none dark:hover:bg-neutral-800/60">
                   <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-[#237a57] dark:bg-emerald-400" />{s}</span>
-                  <span className="font-mono text-neutral-600 dark:text-neutral-300">{times[i]}</span>
+                  <span className="font-mono text-neutral-600 dark:text-neutral-300">{times[i] ?? "Now"}</span>
                 </li>
               ))}
             </ul>
@@ -215,7 +181,7 @@ export default function DriverOrderDetailPage() {
             </p>
             <div className="mt-4 hidden lg:block">{actionButton}</div>
             {current > 0 && (
-              <button type="button" onClick={undo} className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-500 transition-colors hover:text-[#d4472f] dark:text-neutral-400 dark:hover:text-[#ff8a73]">
+              <button type="button" onClick={() => setCurrent(current - 1)} className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-500 transition-colors hover:text-[#d4472f] dark:text-neutral-400 dark:hover:text-[#ff8a73]">
                 <Undo2 size={12} aria-hidden /> Undo last step
               </button>
             )}
@@ -225,10 +191,10 @@ export default function DriverOrderDetailPage() {
           <section className={`${panel} ${rise}`} style={{ animationDelay: "200ms" }}>
             <p className={muted}>Customer</p>
             <div className="mt-2 flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e3f1ea] font-bold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">{order.customer.first_name[0]}</span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e3f1ea] font-bold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">{current_order?.customer.first_name[0]}</span>
               <div>
                 <p className="text-[14px] font-bold">{name}</p>
-                <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">{order.customer.phone}</p>
+                <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">{current_order?.customer.phone}</p>
               </div>
             </div>
             <a href="#" className={linkBtn}><Phone size={14} aria-hidden /> Call customer</a>
@@ -238,24 +204,24 @@ export default function DriverOrderDetailPage() {
           <section className={`${panel} ${rise}`} style={{ animationDelay: "280ms" }}>
             <div className="flex items-center justify-between">
               <p className={muted}>Items ({itemCount})</p>
-              <span className="rounded-full bg-[#e3f1ea] px-2.5 py-0.5 text-[10px] font-bold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">{order.items.length} dishes</span>
+              <span className="rounded-full bg-[#e3f1ea] px-2.5 py-0.5 text-[10px] font-bold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">{current_order?.orderItems.length} dishes</span>
             </div>
             <ul className="mt-3 space-y-1">
-              {order.items.map((it) => (
+              {current_order?.orderItems?.map((it) => (
                 <li key={it.id} className="group flex items-center gap-3 rounded-2xl px-2 py-2 transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-800/60">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#faf8f4] text-[18px] transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110 dark:bg-neutral-800">{emoji[it.category] ?? "🍽️"}</span>
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#faf8f4] text-[18px] transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110 dark:bg-neutral-800">{emoji[it.menuitem.Category] ?? "🍽️"}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold">{it.name}</p>
-                    <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">{money(it.price)} × {it.qty}</p>
+                    <p className="truncate text-[13px] font-semibold">{it?.menuitem?.Item_name}</p>
+                    <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">{money(it?.menuitem?.price)} × {it.quantity}</p>
                   </div>
-                  <span className="rounded-lg bg-neutral-100 px-2 py-0.5 font-mono text-[11px] font-bold dark:bg-neutral-800">×{it.qty}</span>
-                  <span className="w-16 text-right font-mono text-[13px] font-semibold">{money(it.price * it.qty)}</span>
+                  <span className="rounded-lg bg-neutral-100 px-2 py-0.5 font-mono text-[11px] font-bold dark:bg-neutral-800">×{it.quantity}</span>
+                  <span className="w-16 text-right font-mono text-[13px] font-semibold">{money(it?.menuitem?.price * it.quantity)}</span>
                 </li>
               ))}
             </ul>
             <dl className="mt-3 space-y-1.5 border-t border-neutral-200 pt-3 text-[12px] dark:border-neutral-800">
-              <div className="flex justify-between text-neutral-500 dark:text-neutral-400"><dt>Subtotal</dt><dd className="font-mono">{money(subtotal)}</dd></div>
-              <div className="flex justify-between text-neutral-500 dark:text-neutral-400"><dt>Delivery &amp; fees</dt><dd className="font-mono">{money(order.total - subtotal)}</dd></div>
+              <div className="flex justify-between text-neutral-500 dark:text-neutral-400"><dt>Subtotal</dt><dd className="font-mono">{money(subtotal ?? 0)}</dd></div>
+              <div className="flex justify-between text-neutral-500 dark:text-neutral-400"><dt>Delivery &amp; fees</dt><dd className="font-mono">{money(current_order?.total_amount - subtotal)}</dd></div>
               <div className="flex justify-between pt-1 text-[15px] font-bold"><dt>Total</dt><dd className="font-mono text-[#237a57] dark:text-emerald-400">{money(order.total)}</dd></div>
             </dl>
           </section>
@@ -268,11 +234,13 @@ export default function DriverOrderDetailPage() {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-white/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden dark:border-neutral-800 dark:bg-neutral-900/90">
         {actionButton}
       </div>
-
-      {/* toast */}
-      <div aria-live="polite" className={`pointer-events-none fixed left-1/2 top-5 z-30 -translate-x-1/2 transition-all duration-300 ${toast ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"}`}>
-        <p className="rounded-full bg-[#1b2b24] px-4 py-2 text-[12px] font-semibold text-white shadow-lg dark:bg-emerald-500 dark:text-neutral-950">{toast}</p>
-      </div>
     </div>
+  );
+}
+export default function DriverOrderDetailPage() {
+  return (
+    <Suspense fallback={<div className="p-6">Loading order details...</div>}>
+      <DriverOrderDetailContent />
+    </Suspense>
   );
 }

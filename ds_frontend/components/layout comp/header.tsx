@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Sidebar from "./sidebar";
 
 import { UserData } from "@/app/lib/Userdata";
@@ -44,7 +44,7 @@ const svgProps = {
   "aria-hidden": true,
 };
 
-export default function Header({
+function HeaderContent({
   addressLabel = "Home",
   address = "128 Maple Street",
   cartCount = 0,
@@ -299,5 +299,12 @@ export default function Header({
 
       <Sidebar open={menuOpen} onClose={closeMenu} />
     </>
+  );
+}
+export default function Header(props: HeaderProps) {
+  return (
+    <Suspense fallback={<div className="h-20 w-full" />}>
+      <HeaderContent {...props} />
+    </Suspense>
   );
 }
