@@ -96,6 +96,13 @@ class DeliveryOrderfetch(ModelViewSet):
     permission_classes = [IsAuthenticated]
     def get_queryset(self):
         return Orders.objects.filter(delivery = self.request.user)
+    def update(self, request, *args, **kwargs):
+        order= self.get_object()
+        order.status = request.data.get("status")
+        order.save()
+        serializer = self.get_serializer(order)
+        return Response(serializer.data)
+    
 class ConstomerOrderfetch(ModelViewSet):
     queryset = Orders.objects.all()
     serializer_class =Orderserializer

@@ -5,15 +5,15 @@ import { Check, Clock, MapPin, Phone, Undo2 } from "lucide-react";
 import Button from "@/components/Ui/Button";
 import { useParams } from "next/navigation";
 import { DeliveryOrderfetch } from "@/app/lib/orders";
+import api from "@/app/lib/api";
 /* ---------- mock data ---------- */
 
 
 
 const STEPS = ["Placed", "Confirmed", "Preparing", "On the way", "Delivered"];
-const ACTIONS = ["Confirm order", "Start preparing", "Mark as picked up", "Mark as delivered"]; // label for each step
+const ACTIONS = ["Confirm order", "Start preparing", "Mark as picked up", "Mark as delivered"]; 
 const START_TIMES: (string | null)[] = ["12:10 PM", "12:14 PM", "12:22 PM", "12:32 PM", null];
 const ROUTE = "M50 150 C 130 150, 140 50, 220 70 S 330 60, 350 40"; 
-const PROGRESS = [0, 0.15, 0.3, 0.65, 1]; // how far along the route for each step
 const times = START_TIMES;
 const emoji: Record<string, string> = { Pizza: "🍕", Sides: "🥖", Drinks: "🥤", Dessert: "🍫" };
 
@@ -37,37 +37,55 @@ function DriverOrderDetailContent() {
   const Cu = current_order?.customer?.first_name?.[0] ?? "U";
   console.log(current_order)
 
-  const [current, setCurrent] = useState(3); // 0 Placed · 1 Confirmed · 2 Preparing · 3 On the way · 4 Delivered
+  const STATUS_STEP: Record<string, number> = {
+  Placed: 0,
+  Confirmed: 1,
+  Preparing: 2,
+  "On the way": 3,
+  Delivered: 4,
+  };
+  const [current, setCurrent] = useState(0);
   const delivered = current === 4;
   const route = useRef<SVGPathElement>(null);
   const done = useRef<SVGPathElement>(null);
   const bike = useRef<HTMLSpanElement>(null);
-  const from = useRef(PROGRESS[3]);
+    useEffect(() => {
+      if (current_order?.status) {
+        setCurrent(STATUS_STEP[current_order.status] ?? 0);
+    }
+  }, [current_order?.status]);
 
-  // slide the scooter along the route line whenever the step changes
   useEffect(() => {
-    const path = route.current!
+    const path = route.current;
     const completedPath = done.current;
     const scooter = bike.current;
-
     if (!path || !completedPath || !scooter) return;
+    const length = path.getTotalLength();
+    const progress = current / 4;
+    const point = path.getPointAtLength(length * progress);
+    scooter.style.left = `${(point.x / 400) * 100}%`;
+    scooter.style.top = `${(point.y / 200) * 100}%`;
+    completedPath.style.strokeDasharray = `${progress} 1`;
+  }, [current]);
 
-    const len = path.getTotalLength();
-    const a = from.current;
-    const b = PROGRESS[current];
-    const t0 = performance.now();
+  const UpdateStatus = async (direction: number) => {
+  if (!current_order) return;
+  const next = current + direction;
+  if (next < 0 || next > 4) return;
+  const res = await api.patch(
+    `orders/deliveryorderfetch/${current_order.id}/`,
+    { status: STEPS[next] }
+  );
 
-    let raf = 0;
-
-    // Keep the remaining animation logic here.
- }, [current]);
+  setCurrent(STATUS_STEP[res.data.status] ?? next);
+};
 
   const actionButton = delivered ? (
     <p className="flex items-center justify-center gap-2 rounded-xl bg-[#e3f1ea] p-3 text-[13px] font-semibold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">
       <Check size={15} strokeWidth={3} aria-hidden /> Order delivered. Great job!
     </p>
   ) : (
-    <Button fullWidth onClick={() => setCurrent(current + 1)} className="hover:-translate-y-0.5 active:translate-y-0">
+    <Button fullWidth onClick={() => UpdateStatus(1)} className="hover:-translate-y-0.5 active:translate-y-0">
       <Check size={14} strokeWidth={3} aria-hidden /> {ACTIONS[current]}
     </Button>
   );
@@ -181,7 +199,7 @@ function DriverOrderDetailContent() {
             </p>
             <div className="mt-4 hidden lg:block">{actionButton}</div>
             {current > 0 && (
-              <button type="button" onClick={() => setCurrent(current - 1)} className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-500 transition-colors hover:text-[#d4472f] dark:text-neutral-400 dark:hover:text-[#ff8a73]">
+              <button type="button" onClick={() => UpdateStatus(-1)} className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-500 transition-colors hover:text-[#d4472f] dark:text-neutral-400 dark:hover:text-[#ff8a73]">
                 <Undo2 size={12} aria-hidden /> Undo last step
               </button>
             )}
