@@ -34,8 +34,8 @@ function DriverOrderDetailContent() {
   const subtotal = current_order?.orderItems.reduce((s, it) => s + Number(it?.menuitem?.price) * Number(it.quantity),0);
   const itemCount = current_order?.orderItems.reduce((s, it) => s + Number(it.quantity),0);
   const name = `${current_order?.customer.first_name} ${current_order?.customer?.last_name}`;
-
-
+  const Cu = current_order?.customer?.first_name?.[0] ?? "U";
+  console.log(current_order)
 
   const [current, setCurrent] = useState(3); // 0 Placed · 1 Confirmed · 2 Preparing · 3 On the way · 4 Delivered
   const delivered = current === 4;
@@ -191,7 +191,7 @@ function DriverOrderDetailContent() {
           <section className={`${panel} ${rise}`} style={{ animationDelay: "200ms" }}>
             <p className={muted}>Customer</p>
             <div className="mt-2 flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e3f1ea] font-bold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">{current_order?.customer.first_name[0]}</span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e3f1ea] font-bold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">{Cu}</span>
               <div>
                 <p className="text-[14px] font-bold">{name}</p>
                 <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">{current_order?.customer.phone}</p>
@@ -221,8 +221,8 @@ function DriverOrderDetailContent() {
             </ul>
             <dl className="mt-3 space-y-1.5 border-t border-neutral-200 pt-3 text-[12px] dark:border-neutral-800">
               <div className="flex justify-between text-neutral-500 dark:text-neutral-400"><dt>Subtotal</dt><dd className="font-mono">{money(subtotal ?? 0)}</dd></div>
-              <div className="flex justify-between text-neutral-500 dark:text-neutral-400"><dt>Delivery &amp; fees</dt><dd className="font-mono">{money(current_order?.total_amount - subtotal)}</dd></div>
-              <div className="flex justify-between pt-1 text-[15px] font-bold"><dt>Total</dt><dd className="font-mono text-[#237a57] dark:text-emerald-400">{money(order.total)}</dd></div>
+              <div className="flex justify-between text-neutral-500 dark:text-neutral-400"><dt>Delivery &amp; fees</dt><dd className="font-mono">{money((current_order?.total_amount ?? 0) - (subtotal ?? 0))}</dd></div>
+              <div className="flex justify-between pt-1 text-[15px] font-bold"><dt>Total</dt><dd className="font-mono text-[#237a57] dark:text-emerald-400">{money(current_order?.total_amount ?? 0)}</dd></div>
             </dl>
           </section>
 

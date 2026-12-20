@@ -1,12 +1,14 @@
 from rest_framework.serializers import ModelSerializer 
 from rest_framework import serializers
 
+from apps.accounts.serializer import Userserializer
 from apps.restaurants.serializer import Menu_itemserializer, Restaurantserializer
 from .models import Orders,OrderItem,Payments,Reviews
 
 class Orderserializer(ModelSerializer):
     restaurant = serializers.SerializerMethodField()
     orderItems = serializers.SerializerMethodField()
+    customer = serializers.SerializerMethodField()
 
     class Meta:
         model = Orders
@@ -15,6 +17,12 @@ class Orderserializer(ModelSerializer):
     def get_restaurant(self,obj):
         restaurants = obj.restaurants
         return Restaurantserializer(restaurants).data
+    
+    def get_customer(self,obj):
+        customer = obj.customer
+        return Userserializer(customer).data
+        
+
     def get_orderItems(self,obj):
         orderItems = OrderItem.objects.filter(order = obj)
         return OrderItemSerializer(orderItems,many=True).data
