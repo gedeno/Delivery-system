@@ -90,12 +90,17 @@ export interface Orders {
     status: string;
     total_amount: number;
     restaurant: Restaurant;
-    orderItems: OrderItem[];   // changed from OrderItem
+    orderItems: OrderItem[];
     delivery_address: string;
-    ordered_at: Date;
-    updated_at: Date;
-    estimated_delivery_time: Date;
-    delivered_at: Date;
+
+    ordered_at: string;
+    confirmed_at: string | null;
+    preparing_at: string | null;
+    on_the_way_at: string | null;
+    delivered_at: string | null;
+    updated_at: string;
+
+    estimated_delivery_time: string | null;
 }
 export interface CartItem {
     id: number;

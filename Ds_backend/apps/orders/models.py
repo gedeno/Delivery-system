@@ -14,6 +14,10 @@ class Orders(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     estimated_delivery_time = models.DateTimeField(null=True,blank=True)
     delivered_at = models.DateTimeField( null=True, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    preparing_at = models.DateTimeField(null=True, blank=True)
+    on_the_way_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
     def __str__(self):
         return self.status
 

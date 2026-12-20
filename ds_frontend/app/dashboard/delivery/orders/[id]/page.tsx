@@ -1,14 +1,11 @@
 "use client";
-// app/dashboard/delivery/orders/[id]/page.tsx  (mock data + working status button)
+// app/dashboard/delivery/orders/[id]/page.tsx
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Check, Clock, MapPin, Phone, Undo2 } from "lucide-react";
 import Button from "@/components/Ui/Button";
 import { useParams } from "next/navigation";
 import { DeliveryOrderfetch } from "@/app/lib/orders";
 import api from "@/app/lib/api";
-/* ---------- mock data ---------- */
-
-
 
 const STEPS = ["Placed", "Confirmed", "Preparing", "On the way", "Delivered"];
 const ACTIONS = ["Confirm order", "Start preparing", "Mark as picked up", "Mark as delivered"]; 
@@ -23,6 +20,38 @@ const rise = "animate-[fadeUp_.6s_ease-out_backwards] motion-reduce:animate-none
 const muted = "text-[11px] text-neutral-500 dark:text-neutral-400";
 const linkBtn = "mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-[13px] font-semibold transition hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800";
 
+
+
+/* ---------- loading screen (shown until the order arrives) ---------- */
+const bone = "rounded-3xl bg-neutral-200/80 motion-safe:animate-pulse dark:bg-neutral-800";
+const loading = (
+  <div className="min-h-screen w-full bg-[#faf8f4] px-4 py-6 transition-colors sm:px-8 lg:px-10 dark:bg-neutral-950">
+    <div className={`${bone} h-8 w-24 !rounded-xl`} />
+    <div className="mt-4 flex items-end justify-between">
+      <div className="space-y-3">
+        <div className={`${bone} h-3 w-20 !rounded-full`} style={{ animationDelay: "100ms" }} />
+        <div className={`${bone} h-8 w-56 !rounded-xl`} style={{ animationDelay: "200ms" }} />
+      </div>
+      <div className={`${bone} h-14 w-24 !rounded-2xl`} style={{ animationDelay: "300ms" }} />
+    </div>
+    <div className="mt-6 grid gap-5 lg:grid-cols-3">
+      <div className="space-y-5 lg:col-span-2">
+        <div className={`${bone} h-24`} style={{ animationDelay: "150ms" }} />
+        <div className="relative flex h-64 items-center justify-center overflow-hidden rounded-3xl bg-[#e3f1ea] dark:bg-neutral-900">
+          <span className="animate-[float_1.6s_ease-in-out_infinite] text-[40px] motion-reduce:animate-none">🛵</span>
+          <p className="absolute bottom-5 text-[12px] font-semibold text-[#237a57] motion-safe:animate-pulse dark:text-emerald-400">Finding your order…</p>
+        </div>
+        <div className={`${bone} h-28`} style={{ animationDelay: "250ms" }} />
+      </div>
+      <div className="space-y-5">
+        <div className={`${bone} h-36`} style={{ animationDelay: "200ms" }} />
+        <div className={`${bone} h-32`} style={{ animationDelay: "300ms" }} />
+        <div className={`${bone} h-52`} style={{ animationDelay: "400ms" }} />
+      </div>
+    </div>
+  </div>
+);
+
 function DriverOrderDetailContent() {
 
   const params = useParams()
@@ -35,7 +64,6 @@ function DriverOrderDetailContent() {
   const itemCount = current_order?.orderItems.reduce((s, it) => s + Number(it.quantity),0);
   const name = `${current_order?.customer.first_name} ${current_order?.customer?.last_name}`;
   const Cu = current_order?.customer?.first_name?.[0] ?? "U";
-  console.log(current_order)
 
   const STATUS_STEP: Record<string, number> = {
   Placed: 0,
@@ -49,24 +77,47 @@ function DriverOrderDetailContent() {
   const route = useRef<SVGPathElement>(null);
   const done = useRef<SVGPathElement>(null);
   const bike = useRef<HTMLSpanElement>(null);
+  const from = useRef(0); // where the scooter was last (0 to 1 along the route)
     useEffect(() => {
       if (current_order?.status) {
         setCurrent(STATUS_STEP[current_order.status] ?? 0);
     }
   }, [current_order?.status]);
 
+  // the scooter rides along the route line to the new step
   useEffect(() => {
     const path = route.current;
     const completedPath = done.current;
     const scooter = bike.current;
     if (!path || !completedPath || !scooter) return;
     const length = path.getTotalLength();
-    const progress = current / 4;
-    const point = path.getPointAtLength(length * progress);
-    scooter.style.left = `${(point.x / 400) * 100}%`;
-    scooter.style.top = `${(point.y / 200) * 100}%`;
-    completedPath.style.strokeDasharray = `${progress} 1`;
+    const a = from.current;
+    const b = current / 4;
+    const dur = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1600;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const k = Math.min((now - t0) / dur, 1);
+      const p = a + (b - a) * (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2); // ease in-out
+      const point = path.getPointAtLength(length * p);
+      scooter.style.left = `${(point.x / 400) * 100}%`;
+      scooter.style.top = `${(point.y / 200) * 100}%`;
+      completedPath.style.strokeDasharray = `${p} 1`;
+      from.current = p;
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [current]);
+  
+  const timeline = [
+  { status: "Placed", time: current_order?.ordered_at },
+  { status: "Confirmed", time: current_order?.confirmed_at },
+  { status: "Preparing", time: current_order?.preparing_at },
+  { status: "On the way", time: current_order?.on_the_way_at },
+  { status: "Delivered", time: current_order?.delivered_at },
+];
+
 
   const UpdateStatus = async (direction: number) => {
   if (!current_order) return;
@@ -80,6 +131,10 @@ function DriverOrderDetailContent() {
   setCurrent(STATUS_STEP[res.data.status] ?? next);
 };
 
+  const eta = current_order?.estimated_delivery_time
+    ? new Date(current_order.estimated_delivery_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "—";
+
   const actionButton = delivered ? (
     <p className="flex items-center justify-center gap-2 rounded-xl bg-[#e3f1ea] p-3 text-[13px] font-semibold text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">
       <Check size={15} strokeWidth={3} aria-hidden /> Order delivered. Great job!
@@ -89,6 +144,8 @@ function DriverOrderDetailContent() {
       <Check size={14} strokeWidth={3} aria-hidden /> {ACTIONS[current]}
     </Button>
   );
+
+  if (!current_order) return loading;
 
   return (
     <div className="min-h-screen w-full bg-[#faf8f4] px-4 py-6 pb-28 text-[#1b2b24] transition-colors sm:px-8 lg:px-10 lg:pb-6 dark:bg-neutral-950 dark:text-white">
@@ -103,25 +160,24 @@ function DriverOrderDetailContent() {
           </div>
           <div className="rounded-2xl bg-[#e3f1ea] px-4 py-2 text-right text-[#237a57] dark:bg-emerald-400/10 dark:text-emerald-400">
             <p className="flex items-center justify-end gap-1 text-[10px]"><Clock size={11} aria-hidden /> {delivered ? "Delivered" : "ETA"}</p>
-            <p className="font-mono text-[20px] font-semibold">{delivered ? "Now" : typeof current_order?.ordered_at === "string" ? current_order.ordered_at : current_order?.ordered_at instanceof Date ? current_order.ordered_at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}</p>
+            <p className="font-mono text-[20px] font-semibold">{delivered ? "Now" : eta}</p>
           </div>
         </div>
       </header>
 
       <main className="mt-6 grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
-          {/* 5-step tracker */}
           <section className={`${panel} ${rise}`} style={{ animationDelay: "80ms" }}>
             <ol className="grid grid-cols-5 gap-1" aria-label="Order progress">
               {STEPS.map((s, i) => {
-                const done = i < current || delivered;
+                const isDone = i < current || delivered;
                 const now = i === current && !delivered;
                 return (
                   <li key={s} className="flex flex-col items-center text-center">
                     <div className="flex w-full items-center">
                       <span className={`h-0.5 flex-1 transition-colors duration-500 ${i === 0 ? "bg-transparent" : i <= current ? "bg-[#237a57] dark:bg-emerald-400" : "bg-neutral-200 dark:bg-neutral-700"}`} />
-                      <span className={`relative grid size-7 shrink-0 place-items-center rounded-full border transition-all duration-500 ${done ? "scale-100 border-[#237a57] bg-[#237a57] text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-neutral-950" : now ? "border-[#237a57] bg-white ring-4 ring-[#237a57]/20 dark:border-emerald-400 dark:bg-neutral-900 dark:ring-emerald-400/20" : "border-neutral-300 bg-white dark:border-neutral-600 dark:bg-neutral-900"}`}>
-                        {done && <Check size={13} strokeWidth={3} aria-hidden />}
+                      <span className={`relative grid size-7 shrink-0 place-items-center rounded-full border transition-all duration-500 ${isDone ? "scale-100 border-[#237a57] bg-[#237a57] text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-neutral-950" : now ? "border-[#237a57] bg-white ring-4 ring-[#237a57]/20 dark:border-emerald-400 dark:bg-neutral-900 dark:ring-emerald-400/20" : "border-neutral-300 bg-white dark:border-neutral-600 dark:bg-neutral-900"}`}>
+                        {isDone && <Check size={13} strokeWidth={3} aria-hidden />}
                         {now && (
                           <>
                             <span className="absolute size-full animate-ping rounded-full bg-[#237a57]/30 motion-reduce:animate-none dark:bg-emerald-400/30" />
@@ -143,21 +199,17 @@ function DriverOrderDetailContent() {
             <div className="absolute inset-0 bg-[#e3f1ea] [background-image:linear-gradient(rgba(35,122,87,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(35,122,87,.08)_1px,transparent_1px)] [background-size:28px_28px] dark:bg-neutral-900" />
             <svg viewBox="0 0 400 200" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
               <path ref={route} d={ROUTE} fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray="6 6" className="animate-[dash_1s_linear_infinite] stroke-[#237a57]/40 motion-reduce:animate-none dark:stroke-emerald-400/40" />
-              <path ref={done} d={ROUTE} fill="none" pathLength={1} strokeWidth="4" strokeLinecap="round" strokeDasharray="1" strokeDashoffset="0.35" className="stroke-[#237a57] dark:stroke-emerald-400" />
+              <path ref={done} d={ROUTE} fill="none" pathLength={1} strokeWidth="4" strokeLinecap="round" strokeDasharray="0 1" className="stroke-[#237a57] dark:stroke-emerald-400" />
             </svg>
-            {/* start (restaurant) */}
             <span className="absolute left-[12.5%] top-[75%] flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white ring-4 ring-[#237a57]/30 dark:bg-neutral-900"><span className="size-2 rounded-full bg-[#237a57] dark:bg-emerald-400" /></span>
-            {/* end (customer) */}
             <span className="absolute left-[87.5%] top-[20%] -translate-x-1/2 -translate-y-full animate-[float_2s_ease-in-out_infinite] text-[26px] motion-reduce:animate-none">📍</span>
-            {/* scooter */}
-            <span ref={bike} style={{ left: "60.6%", top: "37.3%" }} className="absolute z-10 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#d4472f] text-[18px] shadow-lg dark:bg-[#ff8a73]">
+            <span ref={bike} style={{ left: "12.5%", top: "75%" }} className="absolute z-10 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#d4472f] text-[18px] shadow-lg dark:bg-[#ff8a73]">
               <span className="absolute size-full animate-ping rounded-full bg-[#d4472f]/40 motion-reduce:animate-none" />
               <span className={delivered ? "" : "animate-[float_.7s_ease-in-out_infinite] motion-reduce:animate-none"}>🛵</span>
             </span>
             <p className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm backdrop-blur dark:bg-neutral-800/90">{STEPS[current]}</p>
           </section>
 
-          {/* pickup / drop-off */}
           <section className={`${panel} ${rise} grid gap-5 sm:grid-cols-2`} style={{ animationDelay: "240ms" }}>
             <div>
               <p className={muted}>Pickup</p>
@@ -173,17 +225,29 @@ function DriverOrderDetailContent() {
           </section>
 
           {/* timeline (updates as you change status) */}
-          <section className={`${panel} ${rise}`} style={{ animationDelay: "320ms" }}>
-            <p className={muted}>Timeline</p>
-            <ul className="mt-3 space-y-2 text-[12px]">
-              {STEPS.map((s, i) => i <= current && (
-                <li key={s} className="flex animate-[fadeUp_.4s_ease-out_backwards] items-center justify-between rounded-xl px-2 py-1.5 hover:bg-neutral-50 motion-reduce:animate-none dark:hover:bg-neutral-800/60">
-                  <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-[#237a57] dark:bg-emerald-400" />{s}</span>
-                  <span className="font-mono text-neutral-600 dark:text-neutral-300">{times[i] ?? "Now"}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+        <section className={`${panel} ${rise}`} style={{ animationDelay: "320ms" }}>
+          <p className={muted}>Timeline</p>
+
+          <ul className="mt-3 space-y-2 text-[12px]">
+            {timeline.map((step, i) => i <= current && (
+              <li key={step.status} className="flex items-center justify-between rounded-xl px-2 py-1.5">
+                <span className="flex items-center gap-2">
+                  <span className="size-2 rounded-full bg-[#237a57]" />
+                  {step.status}
+                </span>
+
+                <span className="font-mono text-neutral-600 dark:text-neutral-300">
+                  {step.time
+                    ? new Date(step.time).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : "Pending"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
         </div>
 
         <aside className="space-y-5">
@@ -218,7 +282,6 @@ function DriverOrderDetailContent() {
             <a href="#" className={linkBtn}><Phone size={14} aria-hidden /> Call customer</a>
           </section>
 
-          {/* items: each with its own quantity and price */}
           <section className={`${panel} ${rise}`} style={{ animationDelay: "280ms" }}>
             <div className="flex items-center justify-between">
               <p className={muted}>Items ({itemCount})</p>
@@ -248,7 +311,6 @@ function DriverOrderDetailContent() {
         </aside>
       </main>
 
-      {/* mobile: always-visible update button */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-white/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden dark:border-neutral-800 dark:bg-neutral-900/90">
         {actionButton}
       </div>
@@ -257,7 +319,7 @@ function DriverOrderDetailContent() {
 }
 export default function DriverOrderDetailPage() {
   return (
-    <Suspense fallback={<div className="p-6">Loading order details...</div>}>
+    <Suspense fallback={loading}>
       <DriverOrderDetailContent />
     </Suspense>
   );

@@ -90,19 +90,35 @@ class OwnerOrderfetch(ModelViewSet):
     def get_queryset(self):
         return Orders.objects.filter(restaurants__owner = self.request.user)
 
+from django.utils import timezone
+from rest_framework.viewsets import ModelViewSet
+from rest_framework.response import Response
+
 class DeliveryOrderfetch(ModelViewSet):
     queryset = Orders.objects.all()
-    serializer_class =Orderserializer
+    serializer_class = Orderserializer
     permission_classes = [IsAuthenticated]
+
     def get_queryset(self):
-        return Orders.objects.filter(delivery = self.request.user)
-    def update(self, request, *args, **kwargs):
-        order= self.get_object()
-        order.status = request.data.get("status")
+        return Orders.objects.filter(delivery=self.request.user)
+
+    def partial_update(self, request, *args, **kwargs):
+        order = self.get_object()
+        status = request.data.get("status")
+
+        order.status = status
+
+        if status == "Confirmed":
+            order.confirmed_at = timezone.now()
+        elif status == "Preparing":
+            order.preparing_at = timezone.now()
+        elif status == "On the way":
+            order.on_the_way_at = timezone.now()
+        elif status == "Delivered":
+            order.delivered_at = timezone.now()
         order.save()
-        serializer = self.get_serializer(order)
-        return Response(serializer.data)
-    
+
+        return Response(self.get_serializer(order).data)
 class ConstomerOrderfetch(ModelViewSet):
     queryset = Orders.objects.all()
     serializer_class =Orderserializer
