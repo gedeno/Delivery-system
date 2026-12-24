@@ -1,20 +1,25 @@
+from functools import lru_cache
 
-from llama_index.llms.ollama import Ollama
+from django.conf import settings
+from llama_index.llms.google_genai import GoogleGenAI
 
 from apps.rag.llama_service import create_rag_index
 
 
-llm = Ollama(
-    model="qwen2.5:3b",
-    request_timeout=120,
-)
+@lru_cache(maxsize=1)
+def get_llm():
+    return GoogleGenAI(
+        model="gemini-flash-latest",
+        api_key=settings.GEMINI_API_KEY,
+        temperature=0.2,
+    )
 
 
 def ask_rag(question):
     index = create_rag_index()
 
     query_engine = index.as_query_engine(
-        llm=llm,
+        llm=get_llm(),
         similarity_top_k=5,
     )
 

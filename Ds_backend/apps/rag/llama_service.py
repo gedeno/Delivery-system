@@ -1,16 +1,11 @@
-
 from functools import lru_cache
 
 from llama_index.core import VectorStoreIndex
 from llama_index.core.schema import TextNode
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 
 from apps.rag.models import Document
+from apps.rag.services import get_embedding_model
 
-
-embedding_model = HuggingFaceEmbedding(
-    model_name="sentence-transformers/all-MiniLM-L6-v2"
-)
 
 @lru_cache(maxsize=1)
 def create_rag_index():
@@ -21,7 +16,14 @@ def create_rag_index():
 
     nodes = []
 
-    for doc in documents:
+    for doc in documents.iterator():
+
+        if (
+            not isinstance(doc.embedding, list)
+            or not doc.embedding
+        ):
+            continue
+
         node = TextNode(
             text=doc.content,
             id_=str(doc.id),
@@ -34,7 +36,10 @@ def create_rag_index():
 
         nodes.append(node)
 
+    if not nodes:
+        raise ValueError("No embedded documents found.")
+
     return VectorStoreIndex(
         nodes,
-        embed_model=embedding_model,
+        embed_model=get_embedding_model(),
     )

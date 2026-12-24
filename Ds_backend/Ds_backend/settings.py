@@ -13,14 +13,13 @@ from dotenv import load_dotenv
 from pathlib import Path
 import os
 from datetime import timedelta
+from decouple import config
+
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
-
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
-
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
