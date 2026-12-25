@@ -1,6 +1,7 @@
 "use client"
 import Link from "next/link";
 import Input from "../Ui/Input";
+import PasswordInput from "../Ui/Passwordinput";
 import Button from "../Ui/Button";
 import React, { useState } from "react";
 import api from "@/app/lib/api";
@@ -26,42 +27,36 @@ export default function Loginform(){
         e.preventDefault();
         api.post<TokenResponse>("/api/token/",logindata)
         .then((res)=>{
-            console.log(res.data)
             localStorage.setItem(ACCESS_TOKEN,res.data.access)
             localStorage.setItem(REFRESH_TOKEN,res.data.refresh)
             route.push('/')
         }).catch((error)=>{
             console.log(error)
         })
-        
-    } 
+
+    }
 
     return(
         <form onSubmit={submithandler} className="space-y-4" autoComplete="off">
                 <Input
-                onChange={inputhandler}
+                  onChange={inputhandler}
                   label="username"
                   name="username"
                   autoComplete="off"
                   required
                   placeholder="Gedish"
                 />
-                
 
-                <Input
-                onChange={inputhandler}
+                <PasswordInput
+                  onChange={inputhandler}
                   label="Password"
                   name="password"
-                  type="password"
                   autoComplete="new-password"
                   required
                   placeholder="••••••••••••"
                 />
 
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 text-[11.5px] text-neutral-700 dark:text-neutral-300">
-                   
-                  </label>
+                <div className="flex items-center justify-end">
                   <Link
                     href="/"
                     className="text-[11.5px] font-semibold text-[#d4472f] transition hover:underline dark:text-[#ff8a73]"

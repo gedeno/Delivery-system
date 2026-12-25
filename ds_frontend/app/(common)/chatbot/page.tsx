@@ -69,7 +69,9 @@ export default function ChatbotPage() {
     setLoading(true);
 
     try {
-      const data = await askAI(q, conversationId);
+      const activeId = conversationId ?? crypto.randomUUID();
+      setConversationId(activeId);
+      const data = await askAI(q, activeId);
 
       setConversationId(data.conversation_id);
 

@@ -1,7 +1,8 @@
 "use client";
 
 // components/AddMenuItemPage.tsx
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, Suspense } from "react";
+import { useParams } from "next/navigation";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import Input from "@/components/Ui/Input";
 import Button from "@/components/Ui/Button";
@@ -10,7 +11,6 @@ import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { MenuData } from "@/app/lib/Menudata";
 import { RestaurantData } from "@/app/lib/restaurantdata";
-import { useParams } from "next/dist/client/components/navigation";
 import api from "@/app/lib/api";
 
  
@@ -79,8 +79,7 @@ const panel = "rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm dark
 const heading = "text-[15px] font-bold text-[#1b2b24] dark:text-white";
 
 /* ---------- main component ---------- */
-
-export default function AddMenuItemPage({
+function AddMenuItemPageContent({
   restaurantOptions = ["Maple Kitchen", "Little Ember Pizza", "Block Burger", "Green Table"],
   onSubmit,
 }: Props) {
@@ -479,5 +478,12 @@ export  function MyMenuItemsList() {
         ))}
       </ul>
     </section>
+  );
+}
+export default function AddMenuItemPage(props: Props = {}) {
+  return (
+    <Suspense fallback={<div className="p-6">Loading restaurant...</div>}>
+      <AddMenuItemPageContent {...props} />
+    </Suspense>
   );
 }
