@@ -29,3 +29,4 @@ __pycache__/
 # Django generated files
 Ds_backend/media/
 Ds_backend/staticfiles/
+Ds_backend/.env.save
