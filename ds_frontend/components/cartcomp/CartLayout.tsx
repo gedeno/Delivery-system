@@ -68,7 +68,7 @@ export default function CartLayout({ stats, status, children }: Props) {
             </span>
             <p className="mt-4 text-[17px] font-bold">Your cart is empty</p>
             <p className="mt-2 text-[13px] text-neutral-500 dark:text-neutral-400">Add a few dishes from a neighborhood kitchen and they’ll wait for you here.</p>
-            <Link href="/food" className="group mt-6 inline-flex items-center gap-2 rounded-full bg-[#237a57] px-5 py-2.5 text-[12px] font-semibold text-white shadow-md shadow-[#237a57]/25 transition-all hover:-translate-y-0.5 hover:bg-[#1b6a49] active:scale-95 dark:bg-emerald-500 dark:text-neutral-950 dark:shadow-emerald-500/20 dark:hover:bg-emerald-400">
+            <Link href="/menulist" className="group mt-6 inline-flex items-center gap-2 rounded-full bg-[#237a57] px-5 py-2.5 text-[12px] font-semibold text-white shadow-md shadow-[#237a57]/25 transition-all hover:-translate-y-0.5 hover:bg-[#1b6a49] active:scale-95 dark:bg-emerald-500 dark:text-neutral-950 dark:shadow-emerald-500/20 dark:hover:bg-emerald-400">
               Browse food <ArrowRight size={14} aria-hidden className="transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
           </section>

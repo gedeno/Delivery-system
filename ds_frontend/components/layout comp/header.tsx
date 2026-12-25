@@ -17,9 +17,10 @@ type HeaderProps = {
   onLogout?: () => void; // called when the Logout button is clicked
 };
 
+// "role" means only a logged-in user with that role sees the link
 const NAV = [
   { href: "/explore", label: "Explore" },
-  { href: "/orders", label: "My orders" },
+  { href: "/dashboard/customer/orders", label: "My orders", role: "customer" },
 ];
 
 const CHATBOT_HREF = "/chatbot"; // route of the AI assistant page
@@ -48,7 +49,7 @@ function HeaderContent({
   addressLabel = "Home",
   address = "128 Maple Street",
   cartCount = 0,
-  
+
 }: HeaderProps) {
   const user = UserData();
   const pathname = usePathname();
@@ -164,8 +165,8 @@ function HeaderContent({
                 </svg>
               </span>
               <span className="truncate">
-  ASTU <span className="text-neutral-900 dark:text-white">Food</span>
-</span>
+                ASTU <span className="text-neutral-900 dark:text-white">Food</span>
+              </span>
             </Link>
           </div>
 
@@ -177,8 +178,8 @@ function HeaderContent({
           {/* Right: nav + actions */}
           <div className="flex items-center gap-1 sm:gap-2">
             <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-              {/* Explore is public, My orders only shows when signed in */}
-              {NAV.filter((item) => isLoggedIn || item.href === "/explore").map(
+              {/* Explore is public, My orders is only for logged-in customers */}
+              {NAV.filter((item) => !item.role || user?.role === item.role).map(
                 (item) => (
                   <Link
                     key={item.href}
