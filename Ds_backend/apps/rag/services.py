@@ -1,11 +1,16 @@
+
+import logging
 from functools import lru_cache
 
 from django.conf import settings
+
 from llama_index.embeddings.google_genai import GoogleGenAIEmbedding
 
-from apps.restaurants.models import Restaurants, Menu_item
+from apps.restaurants.models import Menu_item
 from apps.rag.models import Document
 
+
+logger = logging.getLogger(__name__)
 
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIMENSIONS = 3072
@@ -22,16 +27,15 @@ def get_embedding_model():
     )
 
 
-def prepare_restaurant_documents():
-    restaurants = Restaurants.objects.all()
+def clear_rag_index_cache():
+    from apps.rag.llama_service import create_rag_index
+    create_rag_index.cache_clear()
 
-    for restaurant in restaurants:
-        menu_items = Menu_item.objects.filter(
-            restaurant=restaurant
-        )
 
-        for item in menu_items:
-            content = f"""
+def create_menu_content(item):
+    restaurant = item.restaurant
+
+    return f"""
 Restaurant: {restaurant.Res_name}
 Address: {restaurant.address}
 Cuisine: {restaurant.cuisine_type}
@@ -43,56 +47,93 @@ Menu Description: {item.description}
 Available: {item.is_available}
 """
 
-            document = Document.objects.filter(
-                source="menu_item",
-                source_id=item.id,
-            ).first()
 
-            if document is None:
-                Document.objects.create(
-                    source="menu_item",
-                    source_id=item.id,
-                    content=content,
-                )
+def generate_embedding_for_document(document):
+    if (
+        isinstance(document.embedding, list)
+        and len(document.embedding) == EMBEDDING_DIMENSIONS
+    ):
+        return False
 
-            elif document.content != content:
-                document.content = content
-                document.embedding = None
-                document.save(
-                    update_fields=["content", "embedding"]
-                )
+    model = get_embedding_model()
 
-    return Document.objects.count()
+    vector = model.get_text_embedding(document.content)
+
+    document.embedding = vector
+    document.save(update_fields=["embedding"])
+
+    clear_rag_index_cache()
+
+    return True
+
+
+def sync_menu_item_document(item_id):
+    item = (
+        Menu_item.objects
+        .select_related("restaurant")
+        .get(id=item_id)
+    )
+
+    content = create_menu_content(item)
+
+    document, created = Document.objects.get_or_create(
+        source="menu_item",
+        source_id=item.id,
+        defaults={"content": content},
+    )
+
+    if not created and document.content != content:
+        document.content = content
+        document.embedding = None
+        document.save(update_fields=["content", "embedding"])
+        clear_rag_index_cache()
+
+    # A Gemini failure must not prevent saving the menu item.
+    try:
+        generate_embedding_for_document(document)
+    except Exception:
+        logger.exception(
+            "Could not generate embedding for menu item %s",
+            item.id,
+        )
+
+    return document
+
+
+def prepare_restaurant_documents():
+    """Synchronize all existing menu items into RAG."""
+    count = 0
+
+    for item_id in Menu_item.objects.values_list("id", flat=True):
+        sync_menu_item_document(item_id)
+        count += 1
+
+    return count
 
 
 def generate_embeddings():
-    embedding_model = get_embedding_model()
+    """Retry embedding generation for documents without valid embeddings."""
+    generated = 0
+    failed = 0
 
     documents = Document.objects.all()
-    generated = 0
 
     for document in documents.iterator():
-        if (
-            isinstance(document.embedding, list)
-            and len(document.embedding) == EMBEDDING_DIMENSIONS
-        ):
-            continue
+        try:
+            if generate_embedding_for_document(document):
+                generated += 1
+                print(
+                    f"Generated embedding for document {document.id}"
+                )
 
-        vector = embedding_model.get_text_embedding(
-            document.content
-        )
+        except Exception:
+            failed += 1
+            logger.exception(
+                "Embedding failed for document %s",
+                document.id,
+            )
 
-        document.embedding = vector
-        document.save(update_fields=["embedding"])
-
-        generated += 1
-
-        print(
-            f"Generated embedding for document {document.id}"
-        )
-
-    # Clear any previously cached index after embedding changes.
-    from apps.rag.llama_service import create_rag_index
-    create_rag_index.cache_clear()
+    print(f"Generated: {generated}")
+    print(f"Failed: {failed}")
 
     return generated
