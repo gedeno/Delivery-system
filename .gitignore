@@ -1,6 +1,31 @@
-Ds_backend/.env
-Ds_backend/.env
-Ds_backend/.env
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Django backend environment
 Ds_backend/.env
+Ds_backend/.env.*
+
+# Python virtual environment
 world7/
+venv/
+.venv/
+
+# Node modules
+node_modules/
+
+# Next.js build
+.next/
+
+# Database
+db.sqlite3
+*.sqlite3
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Django generated files
+Ds_backend/media/
+Ds_backend/staticfiles/
