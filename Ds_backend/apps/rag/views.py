@@ -21,6 +21,7 @@ def rag_ask(request):
     question = request.data.get("question", "").strip()
 
     conversation_id = request.data.get("conversation_id")
+    print("RECEIVED CONVERSATION ID:", conversation_id)
 
     if not question:
         return Response(
@@ -43,6 +44,7 @@ def rag_ask(request):
             "conversation_id": conversation_id,
             "sources": [],
         })
+    
 
     except Exception as error:
 
@@ -52,3 +54,4 @@ def rag_ask(request):
             {"error": str(error)},
             status=500,
         )
+    print("RECEIVED CONVERSATION ID:", conversation_id)
