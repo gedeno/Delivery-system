@@ -120,7 +120,7 @@ export default function Footer() {
 
           {/* Bottom bar */}
           <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-neutral-200 py-8 text-[13px] text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-            <p>&copy; 2026 Basil &amp; Block. All rights reserved.</p>
+            <p>&copy; 2026 ASTU &amp; Food. All rights reserved.</p>
             <DotList links={legal} />
           </div>
         </div>
