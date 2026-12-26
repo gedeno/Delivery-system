@@ -1,5 +1,5 @@
 "use client";
- 
+import { Suspense } from "react";
 import { MenuData } from "@/app/lib/Menudata";
 import { RestaurantData } from "@/app/lib/restaurantdata";
 import { Restaurant } from "@/app/lib/types";
@@ -10,7 +10,7 @@ import { useParams } from "next/navigation";
 
 const outlineDark = "dark:!border-neutral-700 dark:!text-neutral-100 dark:hover:!border-emerald-400 dark:hover:!bg-emerald-400/10 dark:hover:!text-emerald-400";
 
-export default function RestaurantProfile() {
+function RestaurantProfileContent() {
   const params = useParams()
   const id = Number(params.id)
   const menus = MenuData() || [];
@@ -110,5 +110,12 @@ export default function RestaurantProfile() {
         </div>
       </div>
     </section>
+  );
+}
+export default function RestaurantProfile() {
+  return (
+    <Suspense fallback={<div className="p-6">Loading restaurant...</div>}>
+      <RestaurantProfileContent />
+    </Suspense>
   );
 }
