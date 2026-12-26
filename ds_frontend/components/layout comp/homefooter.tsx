@@ -6,7 +6,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
   {
     title: "Discover",
     links: [
-      { label: "Restaurants", href: "/restaurants" },
+      { label: "Restaurants", href: "/restaurantlist" },
       { label: "Cuisines", href: "/cuisines" },
       { label: "Gift cards", href: "/gift-cards" },
     ],
